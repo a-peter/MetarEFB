@@ -1,0 +1,49 @@
+{
+  "EHAM": [
+    {"latitude":52.317509,"longitude":4.771574,"direction":86.8,"length":3460,"width":45,"designation":"9-27","designatorCharPrimary":0,"designatorCharSecondary":0,"surface":4},
+    {"latitude":52.316586,"longitude":4.738678,"direction":183.22,"length":3298,"width":47,"designation":"18-36","designatorCharPrimary":3,"designatorCharSecondary":3,"surface":4},
+    {"latitude":52.306072,"longitude":4.778762,"direction":183.25,"length":3401,"width":45,"designation":"18-36","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":4},
+    {"latitude":52.345627,"longitude":4.710389,"direction":183.2,"length":3799,"width":60,"designation":"18-36","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":4},
+    {"latitude":52.307198,"longitude":4.793252,"direction":221.2,"length":2021,"width":42,"designation":"22-4","designatorCharPrimary":0,"designatorCharSecondary":0,"surface":4},
+    {"latitude":52.296154,"longitude":4.755563,"direction":237.91,"length":3445,"width":45,"designation":"24-6","designatorCharPrimary":0,"designatorCharSecondary":0,"surface":4}
+  ],
+  "KSFO": [
+    {"latitude":37.617184,"longitude":-122.376793,"direction":27.76,"length":2329,"width":50,"designation":"1-19","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":4},
+    {"latitude":37.616825,"longitude":-122.3741,"direction":27.73,"length":2633,"width":60,"designation":"1-19","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":4},
+    {"latitude":37.621132,"longitude":-122.375244,"direction":117.9,"length":3613,"width":61,"designation":"10-28","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":4},
+    {"latitude":37.618996,"longitude":-122.375725,"direction":117.91,"length":3469,"width":61,"designation":"10-28","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":4}
+  ],
+  "KLAX": [
+    {"latitude":33.950611,"longitude":-118.416565,"direction":82.95,"length":2717,"width":46,"designation":"6-24","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":0},
+    {"latitude":33.948639,"longitude":-118.416878,"direction":82.96,"length":3316,"width":46,"designation":"6-24","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":0},
+    {"latitude":33.937721,"longitude":-118.400932,"direction":82.96,"length":3939,"width":46,"designation":"7-25","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":0},
+    {"latitude":33.935513,"longitude":-118.400871,"direction":82.95,"length":3382,"width":61,"designation":"7-25","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":0}
+  ],
+  "KORD": [
+    {"latitude":41.989613,"longitude":-87.905159,"direction":39.37,"length":2285,"width":46,"designation":"4-22","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":4},
+    {"latitude":41.961636,"longitude":-87.889572,"direction":41.39,"length":2458,"width":46,"designation":"4-22","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":4},
+    {"latitude":42.002834,"longitude":-87.91288,"direction":89.97,"length":2284,"width":46,"designation":"9-27","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":4},
+    {"latitude":41.983906,"longitude":-87.910324,"direction":89.97,"length":3525,"width":46,"designation":"9-27","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":4},
+    {"latitude":41.965744,"longitude":-87.911667,"direction":89.86,"length":3288,"width":60,"designation":"10-28","designatorCharPrimary":3,"designatorCharSecondary":3,"surface":4},
+    {"latitude":41.96904,"longitude":-87.907639,"direction":89.87,"length":3960,"width":46,"designation":"10-28","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":4},
+    {"latitude":41.957214,"longitude":-87.914116,"direction":89.9,"length":2279,"width":53,"designation":"10-28","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":4},
+    {"latitude":41.988312,"longitude":-87.910904,"direction":269.95,"length":3420,"width":61,"designation":"27-9","designatorCharPrimary":3,"designatorCharSecondary":3,"surface":0}
+  ],
+  "KDFW": [
+    {"latitude":32.903763,"longitude":-97.011169,"direction":135.35,"length":2743,"width":59,"designation":"13-31","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":0},
+    {"latitude":32.899937,"longitude":-97.073212,"direction":139.08,"length":2837,"width":46,"designation":"13-31","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":0},
+    {"latitude":32.897297,"longitude":-97.026085,"direction":180.26,"length":4083,"width":45,"designation":"17-35","designatorCharPrimary":3,"designatorCharSecondary":3,"surface":4},
+    {"latitude":32.886642,"longitude":-97.009842,"direction":180.3,"length":2589,"width":43,"designation":"17-35","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":0},
+    {"latitude":32.897305,"longitude":-97.029991,"direction":180.24,"length":4082,"width":60,"designation":"17-35","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":0},
+    {"latitude":32.897385,"longitude":-97.050835,"direction":180.26,"length":4084,"width":58,"designation":"18-36","designatorCharPrimary":1,"designatorCharSecondary":2,"surface":0},
+    {"latitude":32.8974,"longitude":-97.054741,"direction":180.24,"length":4084,"width":45,"designation":"18-36","designatorCharPrimary":2,"designatorCharSecondary":1,"surface":4}
+  ],
+  "EDXW": [
+    {"latitude":54.913269,"longitude":8.340583,"direction":59.58,"length":1691,"width":44,"designation":"6-24","designatorCharPrimary":0,"designatorCharSecondary":0,"surface":4},
+    {"latitude":54.911598,"longitude":8.342505,"direction":144.52,"length":2119,"width":45,"designation":"14-32","designatorCharPrimary":0,"designatorCharSecondary":0,"surface":4},
+    {"latitude":54.90955,"longitude":8.350516,"direction":133.17,"length":674,"width":28,"designation":"15-33","designatorCharPrimary":0,"designatorCharSecondary":0,"surface":1}
+  ],
+  "ENBR": [
+    {"latitude":60.293446,"longitude":5.218158,"direction":350.53,"length":2981,"width":45,"designation":"35-17","designatorCharPrimary":0,"designatorCharSecondary":0,"surface":4}
+  ]
+}

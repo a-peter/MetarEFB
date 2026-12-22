@@ -1,4 +1,4 @@
-// Checks of the translations, then parser checks, mostly with the sample METARs from the Flow widget.
+// Checks of the translations and the runway map, then parser checks, mostly with the sample METARs from the Flow widget.
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -6,12 +6,12 @@ import { build } from "esbuild";
 import { ROOT } from "./config.mjs";
 
 const { outputFiles } = await build({
-  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./i18n"; export * from "./locales";', resolveDir: path.join(ROOT, "src") },
+  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./i18n"; export * from "./locales"; export * from "./runways";', resolveDir: path.join(ROOT, "src") },
   bundle: true,
   format: "esm",
   write: false,
 });
-const { cloudText, parseMetar, flightCategory, colourState, describeMetar, windText, setLanguage, t, en, LANGUAGES } = await import(
+const { cloudText, parseMetar, flightCategory, colourState, describeMetar, windText, setLanguage, t, en, LANGUAGES, layoutRunways } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -40,6 +40,44 @@ for (const file of localeFiles) {
   if (missing.length) console.warn(`${file}: ${missing.length} texts missing, shown in English: ${missing.join(", ")}`);
 }
 assert.deepEqual(problems, []);
+
+// Runway map, with runways as the simulator reports them.
+const MAP = 240;
+const airports = JSON.parse(await readFile(path.join(ROOT, "tools/runways.json"), "utf8"));
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+for (const [ident, runways] of Object.entries(airports)) {
+  const strips = layoutRunways(runways, MAP);
+  const scales = strips.map((s, i) => distance(s.start, s.end) / runways[i].length);
+  assert.ok(Math.max(...scales) - Math.min(...scales) < 1e-9, `${ident}: all lengths have the same scale`);
+
+  const ends = strips.flatMap((s) => [s.start, s.end]);
+  const labels = strips.flatMap((s) => s.labels);
+  labels.forEach((label, i) => {
+    const name = `${ident} ${label.text}`;
+    assert.ok([label.x, label.y].every((v) => v > 5 && v < MAP - 5), `${name} is inside the square`);
+    assert.ok(ends.every((end, j) => j === i || distance(label, end) > distance(label, ends[i])), `${name} is at its own runway`);
+    for (const other of labels.slice(i + 1)) {
+      const isApart = Math.abs(label.x - other.x) > (label.text.length + other.text.length) * 3.9 || Math.abs(label.y - other.y) > 11;
+      assert.ok(isApart, `${name} does not overlap ${other.text}`);
+    }
+  });
+}
+{
+  const [r0927, r18C, r18L, r18R] = layoutRunways(airports.EHAM, MAP);
+  assert.deepEqual([r0927, r18C, r18L, r18R].map((s) => s.labels.map((l) => l.text).join("/")), ["09/27", "18C/36C", "18L/36R", "18R/36L"]);
+  assert.ok(r18R.end.x < r18C.start.x && r18C.start.x < r18L.start.x, "west to east");
+  assert.ok(r18R.end.y < r18C.end.y && r18R.start.y < r18R.end.y, "18R is in the north and begins there");
+  assert.deepEqual(layoutRunways([], MAP), []);
+
+  // Close parallel runways do not touch: 17C/17R and 18L/18R in Dallas.
+  const dallas = layoutRunways(airports.KDFW, MAP);
+  const strip = (name) => dallas.find((s) => s.labels.some((l) => l.text === name));
+  for (const [one, two] of [["17C", "17R"], ["18L", "18R"]]) {
+    const [a, b] = [strip(one), strip(two)];
+    const gap = Math.abs((a.start.x + a.end.x - b.start.x - b.end.x) / 2) - (a.width + b.width) / 2;
+    assert.ok(gap > 2, `gap between ${one} and ${two}: ${gap}`);
+  }
+}
 
 let m = parseMetar("METAR EDDH 221250Z AUTO 14005KT 100V180 9000 BKN004 05/04 Q1009 TEMPO 4500 BR");
 assert.equal(m.icao, "EDDH");

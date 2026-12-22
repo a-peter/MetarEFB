@@ -1,11 +1,16 @@
-// Canvas drawing: compass rose with runways and wind on the left, cloud layers on the right.
-import { AirportClass, AirportFacility, AirportRunway } from "@microsoft/msfs-sdk";
+// Canvas drawing: map of the runways with the wind on the left, cloud layers on the right.
+import { AirportClass, AirportFacility } from "@microsoft/msfs-sdk";
 import { t } from "./i18n";
 import { CloudLayer, MetarData, Wind } from "./metar";
+import { findFreePlace, layoutRunways, RUNWAY_LABEL_SIZE, RunwayStrip } from "./runways";
 
 /** Logical drawing size, scaled to the available width. */
 const DIAGRAM_WIDTH = 500;
 const DIAGRAM_HEIGHT = 260;
+/** Edge length of the runway map. */
+const MAP_SIZE = 240;
+const WIND_WIDTH = 66;
+const WIND_HEIGHT = 72;
 
 const FONT = "sans-serif";
 const MAX_CLOUD_FT = 5000;
@@ -34,19 +39,6 @@ function line(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color: s
   ctx.stroke();
 }
 
-function drawCompassRose(ctx: Ctx, cx: number, cy: number, r: number): void {
-  for (let deg = 0; deg < 360; deg += 10) {
-    const major = deg % 30 === 0;
-    const cos = Math.cos(rad(deg));
-    const sin = Math.sin(rad(deg));
-    const inner = r - (major ? 10 : 5);
-    line(ctx, cx + cos * r, cy + sin * r, cx + cos * inner, cy + sin * inner, "#fff", major ? 2 : 1);
-    if (deg % 90 === 0) {
-      text(ctx, "NESW"[deg / 90], cx + cos * (r - 18), cy + sin * (r - 18), 12);
-    }
-  }
-}
-
 const SURFACE_COLORS: Record<number, string> = {
   0: "#9e9e9e", // concrete
   1: "#4f7f4f", // grass
@@ -66,27 +58,19 @@ const SURFACE_COLORS: Record<number, string> = {
   30: "#2f6f9f",
 };
 
-const DESIGNATORS = ["", "L", "R", "C", "W", "A", "B"];
-
-function drawRunway(ctx: Ctx, cx: number, cy: number, r: number, runway: AirportRunway): void {
-  const primary = DESIGNATORS[runway.designatorCharPrimary] || "";
-  const secondary = DESIGNATORS[runway.designatorCharSecondary] || "";
-  const dx = Math.cos(rad(runway.direction));
-  const dy = Math.sin(rad(runway.direction));
-
-  // Parallel runways: shift "L" to the left and "R" to the right of the landing direction.
-  const offset = primary === "L" ? -25 : primary === "R" ? 25 : 0;
-  const ox = cx - dy * offset;
-  const oy = cy + dx * offset;
-
-  line(ctx, ox - dx * r, oy - dy * r, ox + dx * r, oy + dy * r, SURFACE_COLORS[runway.surface] || "#777", 10);
-
-  // The primary number is painted at the end where a landing in primary direction begins.
-  const [first, second] = runway.designation.split("-").map((n) => n.replace(/[LRCWAB]$/, ""));
-  const pad = (n: string): string => (/^\d$/.test(n) ? `0${n}` : n);
-  const d = r * 0.83;
-  text(ctx, pad(first || "") + primary, ox - dx * d, oy - dy * d, 14);
-  text(ctx, pad(second || "") + secondary, ox + dx * d, oy + dy * d, 14);
+/** `x` and `y` are the upper left corner of the square. */
+function drawRunways(ctx: Ctx, x: number, y: number, strips: RunwayStrip[]): void {
+  ctx.save();
+  ctx.translate(x, y);
+  // A thin edge sets the dark surfaces off from the background.
+  for (const { start, end, width } of strips) line(ctx, start.x, start.y, end.x, end.y, "#a5b5a5", width + 1.5);
+  for (const { start, end, width, surface } of strips) {
+    line(ctx, start.x, start.y, end.x, end.y, SURFACE_COLORS[surface] || "#777", width);
+  }
+  for (const { labels } of strips) {
+    for (const label of labels) text(ctx, label.text, label.x, label.y, RUNWAY_LABEL_SIZE);
+  }
+  ctx.restore();
 }
 
 function drawHelipad(ctx: Ctx, x: number, y: number): void {
@@ -102,44 +86,42 @@ function windColors(speed: number): [string, string] {
   if (speed <= 10) return ["#00ff00", "rgba(90,255,90,0.15)"];
   if (speed <= 20) return ["#ffff00", "rgba(255,255,90,0.25)"];
   if (speed <= 30) return ["#ff8c00", "rgba(255,165,0,0.25)"];
-  return ["#ff0000", "rgba(255,90,90,0.25)"];
+  return ["#ff6060", "rgba(255,90,90,0.25)"];
 }
 
+/** Arrow with the speed below it, in a box of WIND_WIDTH x WIND_HEIGHT around the given center. */
 function drawWind(ctx: Ctx, cx: number, cy: number, wind: Wind): void {
-  const length = 50;
   const [color, fill] = windColors(Math.max(wind.speed, wind.gusts || 0));
-  const label = `${wind.speed}${wind.gusts ? `G${wind.gusts}` : ""}kt`;
-
-  if (wind.speed === 0) {
-    text(ctx, t("diagram.noWind"), cx, cy, 18, color);
+  if (wind.speed === 0 && !wind.gusts) {
+    text(ctx, t("diagram.noWind"), cx, cy, 13, color);
     return;
   }
+
+  const radius = 25;
+  const y = cy - 9;
+  text(ctx, `${wind.speed}${wind.gusts ? `G${wind.gusts}` : ""}kt`, cx, y + radius + 10, 13, color);
   if (wind.from !== null && wind.to !== null) {
     ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, length + 5, rad(wind.from + 180), rad(wind.to + 180));
+    ctx.moveTo(cx, y);
+    ctx.arc(cx, y, radius, rad(wind.from + 180), rad(wind.to + 180));
     ctx.closePath();
     ctx.fillStyle = fill;
     ctx.fill();
   }
   if (wind.degrees === null) {
-    text(ctx, "VRB", cx, cy, 18, color);
-    text(ctx, label, cx, cy - 20, 13, color);
+    text(ctx, "VRB", cx, y + 8, 18, color);
     return;
   }
 
   // Arrow pointing where the wind blows to.
-  const half = length / 2;
+  const half = radius - 3;
   ctx.save();
-  ctx.translate(cx, cy);
+  ctx.translate(cx, y);
   ctx.rotate(rad(wind.degrees + 180));
   line(ctx, -half, 0, half, 0, color, 2);
   line(ctx, half, 0, half - 10, 6, color, 2);
   line(ctx, half, 0, half - 10, -6, color, 2);
   ctx.restore();
-
-  const a = rad(wind.degrees + 180);
-  text(ctx, label, cx + Math.cos(a) * (length - 5), cy + Math.sin(a) * (length - 5), 13, color);
 }
 
 interface CloudStyle {
@@ -370,22 +352,22 @@ export function drawDiagram(
   canvas.height = Math.floor(DIAGRAM_HEIGHT * scale);
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
-  const r = 120;
-  const cx = r + 5;
+  const left = 5;
+  const top = (DIAGRAM_HEIGHT - MAP_SIZE) / 2;
+  const cx = left + MAP_SIZE / 2;
   const cy = DIAGRAM_HEIGHT / 2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, 2 * Math.PI);
   ctx.fillStyle = "#004000";
-  ctx.fill();
+  ctx.fillRect(left, top, MAP_SIZE, MAP_SIZE);
 
   if (metar) {
-    if (airport) {
-      airport.runways.forEach((runway) => drawRunway(ctx, cx, cy, r - 30, runway));
-      if (airport.airportClass === AirportClass.HeliportOnly) drawHelipad(ctx, cx, cy + 62);
+    const strips = airport ? layoutRunways(airport.runways, MAP_SIZE) : [];
+    drawRunways(ctx, left, top, strips);
+    if (airport && airport.airportClass === AirportClass.HeliportOnly) drawHelipad(ctx, cx, cy);
+    if (metar.wind) {
+      const place = findFreePlace(strips, MAP_SIZE, WIND_WIDTH, WIND_HEIGHT);
+      drawWind(ctx, left + place.x, top + place.y, metar.wind);
     }
-    if (metar.wind) drawWind(ctx, cx, cy, metar.wind);
     drawClouds(ctx, 288, 240, 150, 215, metar);
   }
-  drawCompassRose(ctx, cx, cy, r);
   forceRepaint(canvas);
 }
