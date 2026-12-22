@@ -1,130 +1,106 @@
 // Plain text for the coded groups of a METAR, e.g. "-DZRA" -> "Light drizzle and rain".
-import { CloudLayer, parseMetar } from "./metar";
+// The words are in src/locales. They follow the table "Present or forecast weather" of the DWD brochure METAR / TREND / TAF.
+import { hasText, t, TextKey } from "./i18n";
+import { CloudLayer, parseMetar, Wind } from "./metar";
 
-/** Codes and wording follow the table "Present or forecast weather" of the DWD brochure METAR / TREND / TAF. */
-const PHENOMENA: Record<string, string> = {
-  DZ: "drizzle",
-  RA: "rain",
-  SN: "snow",
-  SG: "snow grains",
-  IC: "ice crystals",
-  PL: "ice pellets",
-  GR: "hail",
-  GS: "small hail or snow pellets",
-  UP: "unknown precipitation",
-  BR: "mist",
-  FG: "fog",
-  FU: "smoke",
-  VA: "volcanic ash",
-  DU: "widespread dust",
-  SA: "sand",
-  HZ: "haze",
-  PY: "spray",
-  PO: "dust or sand whirls",
-  SQ: "squalls",
-  FC: "funnel cloud or tornado",
-  SS: "sandstorm",
-  DS: "duststorm",
-};
-
-/** Only for these a missing sign means "moderate"; fog, for example, has no intensity. */
-const WITH_INTENSITY = /DZ|RA|SN|SG|PL|GR|GS|SS|DS/;
-
-const DESCRIPTORS: Record<string, string> = {
-  MI: "shallow",
-  PR: "partial",
-  BC: "patches of",
-  DR: "low drifting",
-  BL: "blowing",
-  FZ: "freezing",
-};
-
-const CLOUDS: Record<CloudLayer["code"], string> = {
-  FEW: "few clouds (1-2/8)",
-  SCT: "scattered clouds (3-4/8)",
-  BKN: "broken clouds (5-7/8)",
-  OVC: "overcast (8/8)",
-  VV: "sky obscured, vertical visibility",
-  "///": "clouds of unknown amount",
-};
-
-const CLOUD_TYPES = { CB: "cumulonimbus (thundercloud)", TCU: "towering cumulus" };
-
-const FIXED: Record<string, string> = {
-  CAVOK: "visibility 10 km or more, no significant clouds or weather",
-  NSW: "no significant weather",
-  NSC: "no significant clouds",
-  NCD: "no clouds detected",
-  SKC: "sky clear",
-  CLR: "sky clear",
-};
-
-const TREND_TIMES: Record<string, string> = { FM: "from", TL: "until", AT: "at" };
-
-/** A trend is a landing forecast for the two hours after the observation. */
-const TREND_PREFIX = "Forecast (next 2 h)";
-
-const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 function joinWords(words: string[]): string {
-  return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+  return words.length < 2
+    ? words.join("")
+    : t("list.and", { list: words.slice(0, -1).join(", "), last: words[words.length - 1] });
 }
 
 /** Weather group such as "-DZRA", or null if it contains an unknown code. */
 function describeCondition(group: string): string | null {
   const [, prefix = "", codes] = group.match(/^(\+|-|VC|RE)?((?:[A-Z]{2})+)$/) || [];
   if (!codes) return null;
-  if (prefix === "+" && codes === "FC") return "tornado or waterspout";
 
-  const adjectives: string[] = [];
+  // Phenomena, where necessary with their descriptor, e.g. "RA" or "FZRA".
   const phenomena: string[] = [];
+  let descriptor = "";
   let showers = false;
   let thunderstorm = false;
   for (const code of codes.match(/../g) || []) {
     if (code === "SH") showers = true;
     else if (code === "TS") thunderstorm = true;
-    else if (DESCRIPTORS[code]) adjectives.push(DESCRIPTORS[code]);
-    else if (code === "DU" && adjectives.length) phenomena.push("dust"); // blowing or drifting
-    else if (PHENOMENA[code]) phenomena.push(PHENOMENA[code]);
-    else return null;
+    else if (/^(MI|PR|BC|DR|BL|FZ)$/.test(code)) descriptor = code;
+    else if (hasText(`weather.${descriptor}${code}`)) {
+      phenomena.push(descriptor + code);
+      descriptor = "";
+    } else return null;
   }
+  if (descriptor) return null;
 
-  const isModerate = !prefix && WITH_INTENSITY.test(codes) && !/BL|DR/.test(codes);
-  const intensity = prefix === "-" ? "light" : prefix === "+" ? "heavy" : isModerate ? "moderate" : "";
-  const what = [...adjectives, joinWords(phenomena)].join(" ").replace("freezing unknown", "unknown freezing");
-  const showersOf = showers ? (what ? "showers of" : "showers") : "";
-  let text = [intensity, showersOf, what].filter(Boolean).join(" ");
+  // Without a sign, precipitation is moderate; fog, for example, has no intensity.
+  const isModerate = !prefix && phenomena.some((code) => hasText(`weather.moderate.${code}`));
+  const level = prefix === "-" ? "light" : prefix === "+" ? "heavy" : isModerate ? "moderate" : null;
+  const name = (code: string): string => t(`weather.${code}` as TextKey);
+  // Many languages inflect the intensity, so most combinations are texts of their own.
+  const withIntensity = (code: string): string => {
+    const key = `weather.${level}.${code}`;
+    if (hasText(key)) return t(key);
+    return level === "light" || level === "heavy" ? t(`weather.${level}` as TextKey, { weather: name(code) }) : name(code);
+  };
+
+  let text = "";
+  const showersKey = `weather.${level}.SH${phenomena.join("")}`;
+  if (showers && phenomena.length) {
+    text = hasText(showersKey)
+      ? t(showersKey)
+      : t("weather.showersOf", { showers: withIntensity("SH"), weather: joinWords(phenomena.map(name)) });
+  } else if (showers) {
+    text = withIntensity("SH");
+  } else if (phenomena.length) {
+    text = joinWords([withIntensity(phenomena[0]), ...phenomena.slice(1).map(name)]);
+  }
   // The intensity belongs to the precipitation, not to the thunderstorm.
-  if (thunderstorm) text = text ? `thunderstorm with ${text}` : "thunderstorm";
-  if (prefix === "VC") text += " in the vicinity";
-  if (prefix === "RE") text = `recent ${text}`;
+  if (thunderstorm) text = text ? t("weather.thunderstormWith", { weather: text }) : withIntensity("TS");
+  if (prefix === "VC") text = t("weather.vicinity", { weather: text });
+  if (prefix === "RE") text = t("weather.recent", { weather: text });
+  return text;
+}
+
+function describeClouds({ code, type, height }: CloudLayer): string {
+  if (code === "VV") return t("cloud.VV", { height: height || 0 });
+  const clouds = t(code === "///" ? "cloud.unknownAmount" : (`cloud.${code}` as TextKey));
+  const text = height === null ? t("cloud.atUnknown", { clouds }) : t("cloud.at", { clouds, height });
+  return type ? `${text}, ${t(`cloud.${type}` as TextKey)}` : text;
+}
+
+/** Short text such as "SCT CB 3000 ft". */
+export function cloudText({ code, type, height }: CloudLayer): string {
+  return [code === "///" ? "" : code, type, height === null ? t("cloud.heightUnknown") : `${height} ft`]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** For example "240° / 15 kt, gusts 25 kt (210°-270°)". */
+export function windText({ degrees, speed, gusts, from, to }: Wind): string {
+  if (speed === 0 && !gusts) return t("wind.calm");
+  let text = `${degrees === null ? t("wind.variable") : `${degrees}°`} / ${speed} kt`;
+  if (gusts) text += `, ${t("wind.gusts", { speed: gusts })}`;
+  if (from !== null && to !== null) text += ` (${from}°-${to}°)`;
   return text;
 }
 
 /** Weather, clouds and fixed codes, or null for all other groups. */
 function describeWeather(token: string): string | null {
-  if (FIXED[token]) return FIXED[token];
+  const fixed = `fixed.${token}`;
+  if (hasText(fixed)) return t(fixed);
   const { clouds } = parseMetar(`XXXX ${token}`);
-  if (clouds.length) {
-    const [{ code, type, height }] = clouds;
-    const at = height === null ? "at unknown height" : `${code === "VV" ? "" : "at "}${height} ft above airfield`;
-    return `${CLOUDS[code]} ${at}${type ? `, ${CLOUD_TYPES[type]}` : ""}`;
-  }
-  return describeCondition(token);
+  return clouds.length ? describeClouds(clouds[0]) : describeCondition(token);
 }
 
 /** A group of a trend forecast; unknown ones are shown as they are. */
 function describeTrendGroup(token: string): string {
   const time = token.match(/^(FM|TL|AT)(\d\d)(\d\d)$/);
-  if (time) return `${TREND_TIMES[time[1]]} ${time[2]}:${time[3]}Z`;
+  if (time) return t(`trend.${time[1]}` as TextKey, { time: `${time[2]}:${time[3]}Z` });
   const weather = describeWeather(token);
   if (weather) return weather;
   const { wind, visibility } = parseMetar(`XXXX ${token}`);
-  if (wind) {
-    const direction = wind.degrees === null ? "variable" : `${wind.degrees}°`;
-    return `wind ${direction} / ${wind.speed} kt${wind.gusts ? `, gusts ${wind.gusts} kt` : ""}`;
-  }
-  return visibility ? `visibility ${visibility.text}` : token;
+  if (wind) return t("trend.wind", { wind: windText(wind) });
+  return visibility ? t("trend.visibility", { visibility: visibility.text }) : token;
 }
 
 export interface MetarDescription {
@@ -140,8 +116,8 @@ export function describeMetar(raw: string): MetarDescription {
   let trend: { code: string; groups: string[] } | null = null;
   const endTrend = (): void => {
     if (!trend) return;
-    const start = trend.code === "TEMPO" ? "temporarily" : "becoming";
-    supplementary.push([trend.code, `${TREND_PREFIX}, ${start}: ${trend.groups.map(describeTrendGroup).join("; ")}`]);
+    const groups = trend.groups.map(describeTrendGroup).join("; ");
+    supplementary.push([trend.code, t(`trend.${trend.code}` as TextKey, { groups })]);
     trend = null;
   };
 
@@ -152,7 +128,7 @@ export function describeMetar(raw: string): MetarDescription {
       trend = { code: token, groups: [] };
     } else if (token === "NOSIG") {
       endTrend();
-      supplementary.push([token, `${TREND_PREFIX}: no significant changes`]);
+      supplementary.push([token, t("trend.NOSIG")]);
     } else if (trend) {
       (trend as { groups: string[] }).groups.push(token);
     } else {

@@ -1,22 +1,49 @@
-// Parser checks, mostly with the sample METARs from the Flow widget.
+// Checks of the translations, then parser checks, mostly with the sample METARs from the Flow widget.
 import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { build } from "esbuild";
 import { ROOT } from "./config.mjs";
 
 const { outputFiles } = await build({
-  stdin: { contents: 'export * from "./metar"; export * from "./describe";', resolveDir: path.join(ROOT, "src") },
+  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./i18n"; export * from "./locales";', resolveDir: path.join(ROOT, "src") },
   bundle: true,
   format: "esm",
   write: false,
 });
-const { cloudText, parseMetar, flightCategory, colourState, describeMetar } = await import(
+const { cloudText, parseMetar, flightCategory, colourState, describeMetar, windText, setLanguage, t, en, LANGUAGES } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
+// Translations: missing texts are only reported, because the app shows the English ones instead.
+const placeholders = (text) => (text.match(/\{\w*\}?|\}/g) || []).sort().join(" ");
+const problems = [];
+const localeFiles = (await readdir(path.join(ROOT, "src/locales"))).filter((f) => f.endsWith(".json"));
+for (const file of localeFiles) {
+  const code = file.replace(".json", "");
+  let texts;
+  try {
+    texts = JSON.parse((await readFile(path.join(ROOT, "src/locales", file), "utf8")).replace(/^\uFEFF/, ""));
+  } catch (e) {
+    problems.push(`${file}: no valid JSON (${e.message})`);
+    continue;
+  }
+  if (!LANGUAGES[code]) problems.push(`${file}: not listed in src/locales/index.ts`);
+  for (const [key, text] of Object.entries(texts)) {
+    if (!(key in en)) problems.push(`${file}: unknown key "${key}"`);
+    else if (typeof text !== "string") problems.push(`${file}: "${key}" is no text`);
+    else if (text && placeholders(text) !== placeholders(en[key])) {
+      problems.push(`${file}: "${key}" needs the placeholders ${placeholders(en[key]) || "(none)"}`);
+    }
+  }
+  const missing = Object.keys(en).filter((key) => !texts[key]);
+  if (missing.length) console.warn(`${file}: ${missing.length} texts missing, shown in English: ${missing.join(", ")}`);
+}
+assert.deepEqual(problems, []);
+
 let m = parseMetar("METAR EDDH 221250Z AUTO 14005KT 100V180 9000 BKN004 05/04 Q1009 TEMPO 4500 BR");
 assert.equal(m.icao, "EDDH");
-assert.equal(m.time, "12:50Z (day 22)");
+assert.deepEqual([m.time, m.day], ["12:50Z", 22]);
 assert.deepEqual(m.wind, { degrees: 140, speed: 5, gusts: null, from: 100, to: 180 });
 assert.equal(m.visibility.meters, 9000);
 assert.deepEqual(m.clouds, [{ code: "BKN", height: 400 }]);
@@ -156,4 +183,33 @@ assert.deepEqual(describeMetar(recent).supplementary, [
   ["NOSIG", "Forecast (next 2 h): no significant changes"],
 ]);
 
-console.log("All METAR checks passed.");
+assert.equal(meaning("+TS"), "Heavy thunderstorm");
+assert.equal(meaning("-UP"), "Light unknown precipitation");
+assert.equal(windText(parseMetar("XXXX VRB03KT").wind), "variable / 3 kt");
+assert.equal(windText(parseMetar("XXXX 00000KT").wind), "calm");
+
+// Language selection and the German texts.
+assert.deepEqual(["de-DE", "de-DE", "xx-XX", "", "de"].map(setLanguage), [true, false, true, false, true]);
+for (const [group, text] of [
+  ["-RA", "Leichter Regen"],
+  ["-DZRA", "Leichter Sprühregen und Regen"],
+  ["+RASNPL", "Starker Regen, Schnee und Eiskörner"],
+  ["-SHRA", "Leichte Regenschauer"],
+  ["-SHRASN", "Leichte Schauer (Regen und Schnee)"],
+  ["+TSRAGR", "Gewitter, starker Regen und Hagel"],
+  ["VCTS", "Gewitter in der Umgebung"],
+  ["+BLSN", "Schneetreiben (stark)"],
+  ["BKN014CB", "Durchbrochene Bewölkung (5-7/8) in 1400 ft über dem Platz, Cumulonimbus (Gewitterwolke)"],
+]) {
+  assert.equal(meaning(group), text, group);
+}
+assert.deepEqual(describeMetar(recent).supplementary, [
+  ["RESN", "Kürzlich: Schnee"],
+  ["NOSIG", "Vorhersage (nächste 2 h): keine signifikanten Änderungen"],
+]);
+// An unfinished translation falls back to English.
+LANGUAGES.xx = { "button.search": "Zoek", "button.nearby": "" };
+setLanguage("xx-XX");
+assert.deepEqual([t("button.search"), t("button.nearby"), t("status.loading", { ident: "EHAM" })], ["Zoek", "Nearby", "Loading EHAM ..."]);
+
+console.log("All checks passed.");

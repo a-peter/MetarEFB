@@ -18,7 +18,7 @@ Run `npm install` once.
 | `npm run build` | Type check and write the package to `dist/ape42-efb-xmetar` |
 | `npm run dev` | Watch `src/` and push every change into the EFB of the running simulator |
 | `npm run check` | Type check only (`dev` does not check types) |
-| `npm test` | Check the METAR parser |
+| `npm test` | Check the METAR parser and the translations |
 
 ## Installation
 
@@ -41,6 +41,8 @@ This also works if the package is not installed. The page is replaced in place a
 | `src/diagram.ts` | Canvas: compass rose, runways, wind, clouds |
 | `src/metar.ts` | METAR parser and calculations |
 | `src/sim.ts` | Airports, METARs and position from the simulator |
+| `src/describe.ts` | Plain text for the METAR codes |
+| `src/i18n.ts`, `src/locales/` | Languages, see [TRANSLATING.md](TRANSLATING.md) |
 | `src/settings.ts` | Persistent settings |
 | `src/style.css` | Styles |
 | `tools/` | Build, live update, tests |

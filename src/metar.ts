@@ -28,7 +28,10 @@ export interface CloudLayer {
 
 export interface MetarData {
   icao: string;
+  /** Time of observation, e.g. "12:50Z". */
   time: string | null;
+  /** Day of the month. */
+  day: number | null;
   wind: Wind | null;
   visibility: Visibility | null;
   conditions: string[];
@@ -49,6 +52,7 @@ export function parseMetar(raw: string): MetarData {
   const data: MetarData = {
     icao: "",
     time: null,
+    day: null,
     wind: null,
     visibility: null,
     conditions: [],
@@ -76,7 +80,8 @@ export function parseMetar(raw: string): MetarData {
 
     let m: RegExpMatchArray | null;
     if (!data.time && (m = token.match(/^(\d\d)(\d\d)(\d\d)Z$/))) {
-      data.time = `${m[2]}:${m[3]}Z (day ${m[1]})`;
+      data.time = `${m[2]}:${m[3]}Z`;
+      data.day = Number(m[1]);
     } else if (!data.wind && (m = token.match(/^(\d{3}|VRB)P?(\d+)(?:GP?(\d+))?(KT|MPS|KMH)$/))) {
       const factor = KNOTS[m[4]];
       data.wind = {
@@ -124,11 +129,6 @@ export function parseMetar(raw: string): MetarData {
     }
   }
   return data;
-}
-
-/** Short text such as "SCT CB 3000 ft". */
-export function cloudText({ code, type, height }: CloudLayer): string {
-  return [code === "///" ? "" : code, type, height === null ? "(height unknown)" : `${height} ft`].filter(Boolean).join(" ");
 }
 
 export const celsiusToFahrenheit = (c: number): number => c * 1.8 + 32;

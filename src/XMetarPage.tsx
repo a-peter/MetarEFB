@@ -9,13 +9,13 @@ import {
   Subject,
   VNode,
 } from "@microsoft/msfs-sdk";
-import { describeMetar } from "./describe";
+import { capitalize, cloudText, describeMetar, windText } from "./describe";
 import { drawDiagram } from "./diagram";
 import { bearing, compassPoint, distanceNm } from "./geo";
+import { setLanguage, t, TextKey } from "./i18n";
 import {
   Badge,
   celsiusToFahrenheit,
-  cloudText,
   colourState,
   densityAltitude,
   flightCategory,
@@ -38,16 +38,20 @@ interface Report {
   nearPosition: boolean;
 }
 
+/** Language of the simulator, which the EFB keeps in its page. navigator.language is always English. */
+const useSimLanguage = (): boolean => setLanguage(document.documentElement.lang);
+useSimLanguage();
+
 const RUNWAY_FILTERS_FT = [0, 1000, 2000, 3000, 5000];
 const MAX_NEARBY = 10;
 /** More than a scroll bar, so that its appearing and disappearing cannot cause endless redrawing. */
 const DIAGRAM_TOLERANCE_PX = 20;
 
-const FREQUENCY_GROUPS: [string, FacilityFrequencyType[]][] = [
-  ["ATIS", [FacilityFrequencyType.ATIS, FacilityFrequencyType.AWOS, FacilityFrequencyType.ASOS]],
-  ["Ground", [FacilityFrequencyType.Ground]],
-  ["Tower", [FacilityFrequencyType.Tower]],
-  ["Approach", [FacilityFrequencyType.Approach]],
+const FREQUENCY_GROUPS: [TextKey, FacilityFrequencyType[]][] = [
+  ["label.atis", [FacilityFrequencyType.ATIS, FacilityFrequencyType.AWOS, FacilityFrequencyType.ASOS]],
+  ["label.ground", [FacilityFrequencyType.Ground]],
+  ["label.tower", [FacilityFrequencyType.Tower]],
+  ["label.approach", [FacilityFrequencyType.Approach]],
 ];
 
 /** EFB buttons are upper case by default, which would turn hPa into HPA. */
@@ -98,7 +102,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
 
   private report: Report | null = null;
   private rootNode?: VNode;
-  private sizeTimer?: number;
+  private checkTimer?: number;
   private diagramWidth = 0;
   /** Incremented per request, so late answers to an older request are dropped. */
   private requestId = 0;
@@ -113,25 +117,29 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     this.drawDiagram();
     // The tablet can be rotated or resized while this app is hidden, when it has no width. A resize event
     // comes too early then, and the EFB has no ResizeObserver.
-    this.sizeTimer = window.setInterval(this.adjustDiagram, 250);
+    this.checkTimer = window.setInterval(this.checkSurroundings, 250);
     this.refresh();
   }
 
   public destroy(): void {
     this.requestId++;
-    window.clearInterval(this.sizeTimer);
+    window.clearInterval(this.checkTimer);
     if (this.rootNode) FSComponent.shallowDestroy(this.rootNode);
     super.destroy();
   }
 
   private drawDiagram(): void {
     this.diagramWidth = this.diagramRef.instance.clientWidth;
-    if (this.diagramWidth === 0) return; // hidden, adjustDiagram() draws it later
+    if (this.diagramWidth === 0) return; // hidden, checkSurroundings() draws it later
     const { metar = null, airport = null } = this.report || {};
     drawDiagram(this.canvasRef.instance, this.diagramWidth, metar, airport);
   }
 
-  private readonly adjustDiagram = (): void => {
+  private readonly checkSurroundings = (): void => {
+    if (useSimLanguage() && window.__xmetarHot) {
+      window.__xmetarHot.slots.forEach((slot) => slot.refresh()); // replaces this page
+      return;
+    }
     const width = this.diagramRef.instance.clientWidth;
     if (width > 0 && (width < this.diagramWidth || width > this.diagramWidth + DIAGRAM_TOLERANCE_PX)) {
       this.drawDiagram();
@@ -163,7 +171,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
       if (isCurrent()) this.status.set(result);
     } catch (e) {
       console.error("xMETAR:", e);
-      if (isCurrent()) this.status.set(`Error: ${e}`);
+      if (isCurrent()) this.status.set(t("status.error", { message: String(e) }));
     }
   }
 
@@ -184,7 +192,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private readonly search = (): void => {
     const ident = this.query.get().trim().toUpperCase();
     if (ident.length < 3) {
-      this.status.set("Enter an ICAO code with at least 3 characters.");
+      this.status.set(t("status.enterIcao"));
       return;
     }
     this.loadAirport(ident);
@@ -202,36 +210,36 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   };
 
   private loadAirport(ident: string): void {
-    this.run(`Loading ${ident} ...`, async (isCurrent) => {
+    this.run(t("status.loading", { ident }), async (isCurrent) => {
       const airport = await this.sim.findAirport(ident);
-      if (!airport) return `No airport found for ICAO code ${ident}.`;
+      if (!airport) return t("status.noAirport", { ident });
       const raw = await this.sim.metar(airport, ident);
-      if (!raw) return `No METAR available for ${ident}.`;
+      if (!raw) return t("status.noMetar", { ident });
       if (isCurrent()) {
         this.remember({ type: "airport", ident });
         this.setReport(raw, airport, false);
       }
       const station = parseMetar(raw).icao;
-      return station === ident ? "" : `No METAR for ${ident}, using ${station}.`;
+      return station === ident ? "" : t("status.otherStation", { ident, station });
     });
   }
 
   private readonly loadPosition = (): void => {
-    this.run("Loading METAR for current position ...", async (isCurrent) => {
+    this.run(t("status.loadingPosition"), async (isCurrent) => {
       const pos = this.sim.position();
       const raw = await this.sim.metar(pos);
-      if (!raw) return "No METAR available for the current position.";
+      if (!raw) return t("status.noMetarPosition");
       const nearest = (await this.sim.nearestAirports(pos, 40))[0] || null;
       if (isCurrent()) {
         this.remember({ type: "position" });
         this.setReport(raw, nearest, true);
       }
-      return `METAR for current position, using ${parseMetar(raw).icao}.`;
+      return t("status.positionStation", { station: parseMetar(raw).icao });
     });
   };
 
   private readonly loadNearby = (): void => {
-    this.run("Searching nearby airports ...", async (isCurrent) => {
+    this.run(t("status.searchingNearby"), async (isCurrent) => {
       const pos = this.sim.position();
       const minFt = this.settings.minRunwayFt;
       // Search more than are shown, because the runway filter drops some.
@@ -242,7 +250,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
         this.renderNearby(airports, pos);
         this.show("nearby");
       }
-      return airports.length ? "" : `No nearby airports with runways of at least ${minFt} ft.`;
+      return airports.length ? "" : t("status.noNearby", { length: minFt });
     });
   };
 
@@ -286,14 +294,15 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     const details = this.detailsRef.instance;
     details.innerHTML = "";
     for (const [heading, rows] of [
-      ["Current weather", observed.length ? observed : [["", "No weather or clouds reported"]]],
-      ["Supplementary information", supplementary],
+      [t("heading.current"), observed.length ? observed : [["", t("details.none")]]],
+      [t("heading.supplementary"), supplementary],
     ] as [string, [string, string][]][]) {
       if (!rows.length) continue;
       details.appendChild(element("div", "details-heading", heading));
       fillTable(details.appendChild(element("div", "")), rows);
     }
-    this.title.set(airport ? `${nearPosition ? "Near " : ""}${airportIdent(airport)}  ${airportName(airport)}` : metar.icao);
+    const title = airport ? `${airportIdent(airport)}  ${airportName(airport)}` : metar.icao;
+    this.title.set(airport && nearPosition ? t("title.near", { airport: title }) : title);
 
     const badges = this.badgesRef.instance;
     badges.innerHTML = "";
@@ -309,33 +318,31 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     const values: [string, string][] = [];
     const frequencies: [string, string][] = [];
     const temp = (c: number): string => (celsius ? `${c}°C` : `${Math.round(celsiusToFahrenheit(c))}°F`);
-    if (metar.time) values.push(["Observed", metar.time]);
-    if (metar.wind) {
-      const w = metar.wind;
-      let wind = w.speed === 0 ? "Calm" : `${w.degrees === null ? "Variable" : `${w.degrees}°`} / ${w.speed} kt`;
-      if (w.gusts) wind += `, gusts ${w.gusts} kt`;
-      if (w.from !== null && w.to !== null) wind += ` (${w.from}°-${w.to}°)`;
-      values.push(["Wind", wind]);
-    }
-    if (metar.visibility) values.push(["Visibility", metar.visibility.text]);
-    if (metar.conditions.length) values.push(["Conditions", metar.conditions.join(" ")]);
-    if (metar.clouds.length) values.push(["Clouds", metar.clouds.map(cloudText).join(", ")]);
+    if (metar.time) values.push([t("label.observed"), t("value.observed", { time: metar.time, day: metar.day || "" })]);
+    if (metar.wind) values.push([t("label.wind"), capitalize(windText(metar.wind))]);
+    if (metar.visibility) values.push([t("label.visibility"), metar.visibility.text]);
+    if (metar.conditions.length) values.push([t("label.conditions"), metar.conditions.join(" ")]);
+    if (metar.clouds.length) values.push([t("label.clouds"), metar.clouds.map(cloudText).join(", ")]);
     if (metar.tempC !== null) {
-      values.push(["Temp / Dew", metar.dewC === null ? temp(metar.tempC) : `${temp(metar.tempC)} / ${temp(metar.dewC)}`]);
-      if (metar.dewC !== null) values.push(["Humidity", `${relativeHumidity(metar.tempC, metar.dewC)} %`]);
+      values.push([
+        t("label.temperature"),
+        metar.dewC === null ? temp(metar.tempC) : `${temp(metar.tempC)} / ${temp(metar.dewC)}`,
+      ]);
+      if (metar.dewC !== null) values.push([t("label.humidity"), `${relativeHumidity(metar.tempC, metar.dewC)} %`]);
     }
     if (metar.qnhHpa !== null && metar.qnhInhg !== null) {
-      values.push(["QNH", hpa ? `${metar.qnhHpa} hPa` : `${metar.qnhInhg.toFixed(2)} inHg`]);
+      values.push([t("label.qnh"), hpa ? `${metar.qnhHpa} hPa` : `${metar.qnhInhg.toFixed(2)} inHg`]);
     }
     if (airport) {
       const elevation = metersToFeet(airport.altitude);
-      values.push(["Elevation", `${Math.round(elevation)} ft`]);
+      values.push([t("label.elevation"), `${Math.round(elevation)} ft`]);
       if (showDensityAltitude && metar.qnhHpa !== null && metar.tempC !== null) {
-        values.push(["Density alt.", `${Math.round(densityAltitude(elevation, metar.qnhHpa, metar.tempC))} ft`]);
+        const altitude = densityAltitude(elevation, metar.qnhHpa, metar.tempC);
+        values.push([t("label.densityAltitude"), `${Math.round(altitude)} ft`]);
       }
       for (const [label, types] of FREQUENCY_GROUPS) {
         const found = airport.frequencies.filter((f) => types.includes(f.type)).map((f) => f.freqMHz.toFixed(3));
-        if (found.length) frequencies.push([label, Array.from(new Set(found)).join(", ")]);
+        if (found.length) frequencies.push([t(label), Array.from(new Set(found)).join(", ")]);
       }
     }
 
@@ -346,8 +353,9 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private updateSettingLabels(): void {
     this.tempLabel.set(this.settings.celsius ? "°C" : "°F");
     this.qnhLabel.set(this.settings.hpa ? "hPa" : "inHg");
-    this.daLabel.set(this.settings.showDensityAltitude ? "DA on" : "DA off");
-    this.runwayLabel.set(this.settings.minRunwayFt ? `Runway >= ${this.settings.minRunwayFt} ft` : "All runways");
+    this.daLabel.set(this.settings.showDensityAltitude ? t("button.densityAltitudeOn") : t("button.densityAltitudeOff"));
+    const length = this.settings.minRunwayFt;
+    this.runwayLabel.set(length ? t("button.minRunway", { length }) : t("button.allRunways"));
   }
 
   private changeSettings(change: () => void): void {
@@ -378,10 +386,10 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
                 onKeyPress={this.searchOnEnter}
               />
             </div>
-            <TTButton format={asWritten} key="Search" type="primary" callback={this.search} />
-            <TTButton format={asWritten} key="Position" type="secondary" callback={this.loadPosition} />
-            <TTButton format={asWritten} key="Nearby" type="secondary" callback={this.loadNearby} />
-            <TTButton format={asWritten} key="Refresh" type="secondary" callback={(): void => this.refresh()} />
+            <TTButton format={asWritten} key={t("button.search")} type="primary" callback={this.search} />
+            <TTButton format={asWritten} key={t("button.position")} type="secondary" callback={this.loadPosition} />
+            <TTButton format={asWritten} key={t("button.nearby")} type="secondary" callback={this.loadNearby} />
+            <TTButton format={asWritten} key={t("button.refresh")} type="secondary" callback={(): void => this.refresh()} />
           </div>
           <div class="status">{this.status}</div>
         </div>

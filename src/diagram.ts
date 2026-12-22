@@ -1,5 +1,6 @@
 // Canvas drawing: compass rose with runways and wind on the left, cloud layers on the right.
 import { AirportClass, AirportFacility, AirportRunway } from "@microsoft/msfs-sdk";
+import { t } from "./i18n";
 import { CloudLayer, MetarData, Wind } from "./metar";
 
 /** Logical drawing size, scaled to the available width. */
@@ -110,7 +111,7 @@ function drawWind(ctx: Ctx, cx: number, cy: number, wind: Wind): void {
   const label = `${wind.speed}${wind.gusts ? `G${wind.gusts}` : ""}kt`;
 
   if (wind.speed === 0) {
-    text(ctx, "No Wind", cx, cy, 18, color);
+    text(ctx, t("diagram.noWind"), cx, cy, 18, color);
     return;
   }
   if (wind.from !== null && wind.to !== null) {
@@ -307,7 +308,7 @@ function drawClouds(ctx: Ctx, x: number, bottom: number, width: number, height: 
   const baseOf = (layer: CloudLayer): number =>
     bottom - ((layer.height === null ? UNKNOWN_BASE_FT : layer.height) / MAX_CLOUD_FT) * height;
   if (visible.length === 0) {
-    const label = metar.clouds.length === 0 ? "CAVOK / NSC" : `Clouds above ${MAX_CLOUD_FT} ft`;
+    const label = metar.clouds.length === 0 ? "CAVOK / NSC" : t("diagram.cloudsAbove", { height: MAX_CLOUD_FT });
     text(ctx, label, x + width / 2, bottom - height / 2, 14);
     return;
   }
