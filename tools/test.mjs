@@ -63,15 +63,63 @@ assert.deepEqual(describeMetar("METAR EHAM 221625Z 20001KT 9999 -DZRA FEW009 BKN
 });
 const meaning = (group) => (describeMetar(`XXXX 281400Z AUTO ${group} 07/06 Q1018`).observed[0] || [])[1];
 for (const [group, text] of [
-  ["+TSRAGR", "Thunderstorm with heavy rain and hail"],
+  // All codes of the DWD table "Present or forecast weather", then usual combinations.
+  ["DZ", "Moderate drizzle"],
+  ["RA", "Moderate rain"],
+  ["SN", "Moderate snow"],
+  ["SG", "Moderate snow grains"],
+  ["PL", "Moderate ice pellets"],
+  ["GR", "Moderate hail"],
+  ["GS", "Moderate small hail or snow pellets"],
+  ["UP", "Unknown precipitation"],
+  ["BR", "Mist"],
+  ["FG", "Fog"],
+  ["FU", "Smoke"],
+  ["VA", "Volcanic ash"],
+  ["DU", "Widespread dust"],
+  ["SA", "Sand"],
+  ["HZ", "Haze"],
+  ["PO", "Dust or sand whirls"],
+  ["SQ", "Squalls"],
+  ["FC", "Funnel cloud or tornado"],
+  ["SS", "Moderate sandstorm"],
+  ["DS", "Moderate duststorm"],
+  ["-RA", "Light rain"],
+  ["+SN", "Heavy snow"],
+  ["+DS", "Heavy duststorm"],
+  ["MIFG", "Shallow fog"],
+  ["BCFG", "Patches of fog"],
+  ["PRFG", "Partial fog"],
+  ["DRSN", "Low drifting snow"],
+  ["DRDU", "Low drifting dust"],
+  ["BLSN", "Blowing snow"],
+  ["+BLSN", "Heavy blowing snow"],
+  ["BLSA", "Blowing sand"],
+  ["SH", "Showers"],
+  ["SHRA", "Moderate showers of rain"],
+  ["-SHRASN", "Light showers of rain and snow"],
+  ["SHGS", "Moderate showers of small hail or snow pellets"],
+  ["SHUP", "Showers of unknown precipitation"],
   ["TS", "Thunderstorm"],
-  ["-SHRASN", "Light rain and snow showers"],
+  ["TSRA", "Thunderstorm with moderate rain"],
+  ["+TSRAGR", "Thunderstorm with heavy rain and hail"],
+  ["TSUP", "Thunderstorm with unknown precipitation"],
+  ["FZRA", "Moderate freezing rain"],
+  ["-FZDZ", "Light freezing drizzle"],
+  ["FZFG", "Freezing fog"],
+  ["FZUP", "Unknown freezing precipitation"],
+  ["VCFG", "Fog in the vicinity"],
   ["VCSH", "Showers in the vicinity"],
   ["VCTS", "Thunderstorm in the vicinity"],
-  ["BCFG", "Patches of fog"],
-  ["FZFG", "Freezing fog"],
-  ["-FZDZ", "Light freezing drizzle"],
+  ["VCPO", "Dust or sand whirls in the vicinity"],
+  ["VCBLSN", "Blowing snow in the vicinity"],
+  ["+RASNPL", "Heavy rain, snow and ice pellets"],
   ["+FC", "Tornado or waterspout"],
+]) {
+  assert.equal(meaning(group), text, group);
+  assert.deepEqual(parseMetar(`XXXX 281400Z ${group} BKN008 07/06 Q1018`).conditions, [group]);
+}
+for (const [group, text] of [
   ["VV002", "Sky obscured, vertical visibility 200 ft above airfield"],
   ["CAVOK", "Visibility 10 km or more, no significant clouds or weather"],
   ["XXYY", undefined],
@@ -80,7 +128,7 @@ for (const [group, text] of [
 }
 assert.deepEqual(describeMetar("METAR EDDH 221250Z 9000 05/04 Q1009 BECMG FM1330 24015G25KT 4500 BR NSC TEMPO TL1500 +SHRA RMK QFE 750").supplementary, [
   ["BECMG", "Forecast (next 2 h), becoming: from 13:30Z; wind 240° / 15 kt, gusts 25 kt; visibility 4500 m; mist; no significant clouds"],
-  ["TEMPO", "Forecast (next 2 h), temporarily: until 15:00Z; heavy rain showers"],
+  ["TEMPO", "Forecast (next 2 h), temporarily: until 15:00Z; heavy showers of rain"],
   ["RMK", "QFE 750"],
 ]);
 // Recent weather is no current condition.

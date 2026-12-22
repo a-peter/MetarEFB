@@ -1,6 +1,7 @@
 // Plain text for the coded groups of a METAR, e.g. "-DZRA" -> "Light drizzle and rain".
 import { CloudLayer, parseMetar } from "./metar";
 
+/** Codes and wording follow the table "Present or forecast weather" of the DWD brochure METAR / TREND / TAF. */
 const PHENOMENA: Record<string, string> = {
   DZ: "drizzle",
   RA: "rain",
@@ -9,7 +10,7 @@ const PHENOMENA: Record<string, string> = {
   IC: "ice crystals",
   PL: "ice pellets",
   GR: "hail",
-  GS: "small hail",
+  GS: "small hail or snow pellets",
   UP: "unknown precipitation",
   BR: "mist",
   FG: "fog",
@@ -19,12 +20,15 @@ const PHENOMENA: Record<string, string> = {
   SA: "sand",
   HZ: "haze",
   PY: "spray",
-  PO: "dust whirls",
+  PO: "dust or sand whirls",
   SQ: "squalls",
-  FC: "funnel cloud",
+  FC: "funnel cloud or tornado",
   SS: "sandstorm",
   DS: "duststorm",
 };
+
+/** Only for these a missing sign means "moderate"; fog, for example, has no intensity. */
+const WITH_INTENSITY = /DZ|RA|SN|SG|PL|GR|GS|SS|DS/;
 
 const DESCRIPTORS: Record<string, string> = {
   MI: "shallow",
@@ -77,12 +81,16 @@ function describeCondition(group: string): string | null {
     if (code === "SH") showers = true;
     else if (code === "TS") thunderstorm = true;
     else if (DESCRIPTORS[code]) adjectives.push(DESCRIPTORS[code]);
+    else if (code === "DU" && adjectives.length) phenomena.push("dust"); // blowing or drifting
     else if (PHENOMENA[code]) phenomena.push(PHENOMENA[code]);
     else return null;
   }
 
-  const intensity = prefix === "-" ? ["light"] : prefix === "+" ? ["heavy"] : [];
-  let text = [...intensity, ...adjectives, joinWords(phenomena), ...(showers ? ["showers"] : [])].filter(Boolean).join(" ");
+  const isModerate = !prefix && WITH_INTENSITY.test(codes) && !/BL|DR/.test(codes);
+  const intensity = prefix === "-" ? "light" : prefix === "+" ? "heavy" : isModerate ? "moderate" : "";
+  const what = [...adjectives, joinWords(phenomena)].join(" ").replace("freezing unknown", "unknown freezing");
+  const showersOf = showers ? (what ? "showers of" : "showers") : "";
+  let text = [intensity, showersOf, what].filter(Boolean).join(" ");
   // The intensity belongs to the precipitation, not to the thunderstorm.
   if (thunderstorm) text = text ? `thunderstorm with ${text}` : "thunderstorm";
   if (prefix === "VC") text += " in the vicinity";
