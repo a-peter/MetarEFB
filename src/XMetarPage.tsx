@@ -38,6 +38,8 @@ interface Report {
 
 const RUNWAY_FILTERS_FT = [0, 1000, 2000, 3000, 5000];
 const MAX_NEARBY = 10;
+/** More than a scroll bar, so that its appearing and disappearing cannot cause endless redrawing. */
+const DIAGRAM_TOLERANCE_PX = 20;
 
 const FREQUENCY_GROUPS: [string, FacilityFrequencyType[]][] = [
   ["ATIS", [FacilityFrequencyType.ATIS, FacilityFrequencyType.AWOS, FacilityFrequencyType.ASOS]],
@@ -84,12 +86,15 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private readonly nearbyRef = FSComponent.createRef<HTMLDivElement>();
   private readonly nearbyListRef = FSComponent.createRef<HTMLDivElement>();
   private readonly badgesRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly diagramRef = FSComponent.createRef<HTMLDivElement>();
   private readonly canvasRef = FSComponent.createRef<HTMLCanvasElement>();
   private readonly valuesRef = FSComponent.createRef<HTMLDivElement>();
   private readonly frequenciesRef = FSComponent.createRef<HTMLDivElement>();
 
   private report: Report | null = null;
   private rootNode?: VNode;
+  private sizeTimer?: number;
+  private diagramWidth = 0;
   /** Incremented per request, so late answers to an older request are dropped. */
   private requestId = 0;
 
@@ -99,19 +104,31 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     this.updateSettingLabels();
     this.show("report");
     this.drawDiagram();
-    window.addEventListener("resize", this.drawDiagram);
+    // The tablet can be rotated or resized while this app is hidden, when it has no width. A resize event
+    // comes too early then, and the EFB has no ResizeObserver.
+    this.sizeTimer = window.setInterval(this.adjustDiagram, 250);
     this.refresh();
   }
 
   public destroy(): void {
     this.requestId++;
-    window.removeEventListener("resize", this.drawDiagram);
+    window.clearInterval(this.sizeTimer);
     if (this.rootNode) FSComponent.shallowDestroy(this.rootNode);
     super.destroy();
   }
 
-  private readonly drawDiagram = (): void => {
-    drawDiagram(this.canvasRef.instance, this.report && this.report.metar, this.report && this.report.airport);
+  private drawDiagram(): void {
+    this.diagramWidth = this.diagramRef.instance.clientWidth;
+    if (this.diagramWidth === 0) return; // hidden, adjustDiagram() draws it later
+    const { metar = null, airport = null } = this.report || {};
+    drawDiagram(this.canvasRef.instance, this.diagramWidth, metar, airport);
+  }
+
+  private readonly adjustDiagram = (): void => {
+    const width = this.diagramRef.instance.clientWidth;
+    if (width > 0 && (width < this.diagramWidth || width > this.diagramWidth + DIAGRAM_TOLERANCE_PX)) {
+      this.drawDiagram();
+    }
   };
 
   private show(section: "report" | "nearby"): void {
@@ -310,30 +327,34 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   public render(): VNode {
     return (
       <div class="xmetar-page">
-        <div class="toolbar">
-          <div class="search-box">
-            <TextBox
-              model={this.query}
-              placeholder="ICAO"
-              showDeleteIcon
-              focusOnClear
-              onValueValidated={this.search}
-            />
+        <div class="top">
+          <div class="toolbar">
+            <div class="search-box">
+              <TextBox
+                model={this.query}
+                placeholder="ICAO"
+                showDeleteIcon
+                focusOnClear
+                onValueValidated={this.search}
+              />
+            </div>
+            <TTButton format={asWritten} key="Search" type="primary" callback={this.search} />
+            <TTButton format={asWritten} key="Position" type="secondary" callback={this.loadPosition} />
+            <TTButton format={asWritten} key="Nearby" type="secondary" callback={this.loadNearby} />
+            <TTButton format={asWritten} key="Refresh" type="secondary" callback={(): void => this.refresh()} />
           </div>
-          <TTButton format={asWritten} key="Search" type="primary" callback={this.search} />
-          <TTButton format={asWritten} key="Position" type="secondary" callback={this.loadPosition} />
-          <TTButton format={asWritten} key="Nearby" type="secondary" callback={this.loadNearby} />
-          <TTButton format={asWritten} key="Refresh" type="secondary" callback={(): void => this.refresh()} />
+          <div class="status">{this.status}</div>
         </div>
-        <div class="status">{this.status}</div>
 
-        <div class="section" ref={this.reportRef}>
+        <div class="section report" ref={this.reportRef}>
           <div class="report-header">
             <div class="report-title">{this.title}</div>
             <div class="badges" ref={this.badgesRef} />
           </div>
           <div class="raw">{this.rawMetar}</div>
-          <canvas ref={this.canvasRef} class="diagram" />
+          <div class="diagram" ref={this.diagramRef}>
+            <canvas ref={this.canvasRef} />
+          </div>
           <div class="values" ref={this.valuesRef} />
           <div class="values frequencies" ref={this.frequenciesRef} />
           <div class="settings">
@@ -364,7 +385,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
           <div class="settings">
             <TTButton format={asWritten} key={this.runwayLabel} type="secondary" callback={this.nextRunwayFilter} />
           </div>
-          <div ref={this.nearbyListRef} />
+          <div class="nearby-list" ref={this.nearbyListRef} />
         </div>
       </div>
     );

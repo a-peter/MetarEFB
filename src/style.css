@@ -17,11 +17,11 @@
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 0.5em 1em;
+  padding: 0.4em 1em 0.2em;
   overflow-y: auto;
   background-color: #1b1f27;
   color: #fff;
-  font-size: 2.4vmin;
+  font-size: 2.3vmin;
 }
 
 .xmetar-page .toolbar,
@@ -75,7 +75,7 @@
   font-family: monospace;
 }
 
-.xmetar-page .diagram {
+.xmetar-page .diagram canvas {
   display: block; /* sized by drawDiagram() */
 }
 
@@ -91,18 +91,23 @@
   display: flex;
   flex-direction: row;
   width: 50%;
-  padding: 0.15em 0.6em 0.15em 0;
+  padding: 0.1em 0.6em 0.1em 0;
   border-bottom: 1px solid #343b49;
+}
+
+.xmetar-page .value-label {
+  flex: 0 0 6em;
+  color: #9aa5b8;
 }
 
 /* Airports can have many frequencies, so each kind gets the full width. */
 .xmetar-page .frequencies .value-row {
   width: 100%;
+  padding-right: 0;
 }
 
-.xmetar-page .value-label {
-  flex: 0 0 7em;
-  color: #9aa5b8;
+.xmetar-page .frequencies .value-label {
+  flex-basis: 5em;
 }
 
 .xmetar-page .value-text {
@@ -110,7 +115,7 @@
 }
 
 .xmetar-page .nearby-row {
-  margin-bottom: 0.5em;
+  margin-bottom: 0.4em;
   padding: 0.6em 0.8em;
   border-radius: 0.4em;
   background-color: #2a303c;
@@ -126,4 +131,71 @@
 
 .xmetar-page .nearby-info {
   color: #9aa5b8;
+}
+
+/* Landscape: diagram and frequencies on the left, values and settings on the right. The floats keep
+   the order of the portrait layout in the document. */
+@media (orientation: landscape) {
+  .xmetar-page .top {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 0.4em;
+  }
+
+  .xmetar-page .toolbar {
+    flex: 0 0 55%;
+  }
+
+  .xmetar-page .status {
+    flex: 1 1 0;
+    margin: 0 0 0 1em;
+  }
+
+  .xmetar-page .report::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+
+  .xmetar-page .diagram,
+  .xmetar-page .frequencies {
+    float: left;
+    clear: left;
+    width: 47%;
+  }
+
+  .xmetar-page .values {
+    float: right;
+    width: 51%;
+    margin-top: 0;
+  }
+
+  .xmetar-page .values.frequencies {
+    float: left;
+    width: 47%;
+    margin-top: 0.6em;
+  }
+
+  .xmetar-page .value-row {
+    width: 100%;
+  }
+
+  .xmetar-page .report .settings {
+    float: right;
+    clear: right;
+    width: 49%;
+  }
+
+  .xmetar-page .nearby-list {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .xmetar-page .nearby-row {
+    box-sizing: border-box;
+    width: 49.4%;
+  }
 }

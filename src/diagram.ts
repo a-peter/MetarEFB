@@ -238,13 +238,18 @@ function forceRepaint(canvas: HTMLCanvasElement): void {
   );
 }
 
-export function drawDiagram(canvas: HTMLCanvasElement, metar: MetarData | null, airport: AirportFacility | null): void {
+export function drawDiagram(
+  canvas: HTMLCanvasElement,
+  displayWidth: number,
+  metar: MetarData | null,
+  airport: AirportFacility | null,
+): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
   // Coherent GT ignores a CSS size when it paints a canvas, so the bitmap needs exactly the displayed size.
-  // Setting the size also clears the canvas. The parent has no width while it is hidden.
-  const scale = ((canvas.parentElement && canvas.parentElement.clientWidth) || DIAGRAM_WIDTH) / DIAGRAM_WIDTH;
+  // Setting the size also clears the canvas.
+  const scale = displayWidth / DIAGRAM_WIDTH;
   canvas.width = Math.floor(DIAGRAM_WIDTH * scale);
   canvas.height = Math.floor(DIAGRAM_HEIGHT * scale);
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
