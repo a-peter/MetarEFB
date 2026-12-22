@@ -20,6 +20,8 @@
   "status.noNearby": "No nearby airports with runways of at least {length} ft.",
   "status.error": "Error: {message}",
 
+  "warning.preset": "Preset \"{name}\" is active, the METAR shows real weather.",
+
   "title.near": "Near {airport}",
   "heading.current": "Current weather",
   "heading.supplementary": "Supplementary information",

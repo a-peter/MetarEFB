@@ -44,6 +44,7 @@ This also works if the package is not installed. The page is replaced in place a
 | `src/sim.ts` | Airports, METARs and position from the simulator |
 | `src/describe.ts` | Plain text for the METAR codes |
 | `src/i18n.ts`, `src/locales/` | Languages, see [TRANSLATING.md](TRANSLATING.md) |
+| `src/weather.ts` | Detects whether a weather preset is active |
 | `src/settings.ts` | Persistent settings |
 | `src/style.css` | Styles |
 | `tools/` | Build, live update, tests |

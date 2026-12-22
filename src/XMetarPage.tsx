@@ -26,6 +26,7 @@ import {
 } from "./metar";
 import { loadSettings, saveSettings } from "./settings";
 import { airportIdent, airportName, Position, Sim } from "./sim";
+import { WeatherPresetWatcher } from "./weather";
 
 interface XMetarPageProps extends ComponentProps {
   bus: EventBus;
@@ -82,6 +83,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private readonly status = Subject.create("");
   private readonly rawMetar = Subject.create("");
   private readonly title = Subject.create("");
+  private readonly presetWarning = Subject.create("");
 
   private readonly tempLabel = Subject.create("");
   private readonly qnhLabel = Subject.create("");
@@ -101,6 +103,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private readonly frequenciesRef = FSComponent.createRef<HTMLDivElement>();
 
   private report: Report | null = null;
+  private weatherPreset?: WeatherPresetWatcher;
   private rootNode?: VNode;
   private checkTimer?: number;
   private diagramWidth = 0;
@@ -113,6 +116,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     this.updateSettingLabels();
     this.updateDetails();
     this.metarHeaderRef.instance.addEventListener("click", this.toggleDetails);
+    this.weatherPreset = new WeatherPresetWatcher(this.showPresetWarning);
     this.show("report");
     this.drawDiagram();
     // The tablet can be rotated or resized while this app is hidden, when it has no width. A resize event
@@ -124,6 +128,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   public destroy(): void {
     this.requestId++;
     window.clearInterval(this.checkTimer);
+    if (this.weatherPreset) this.weatherPreset.destroy();
     if (this.rootNode) FSComponent.shallowDestroy(this.rootNode);
     super.destroy();
   }
@@ -144,6 +149,11 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     if (width > 0 && (width < this.diagramWidth || width > this.diagramWidth + DIAGRAM_TOLERANCE_PX)) {
       this.drawDiagram();
     }
+  };
+
+  private readonly showPresetWarning = (name: string | null): void => {
+    this.presetWarning.set(name === null ? "" : t("warning.preset", { name }));
+    this.metarRef.instance.classList.toggle("no-live-weather", name !== null);
   };
 
   private updateDetails(): void {
@@ -401,7 +411,10 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
           </div>
           <div class="metar" ref={this.metarRef}>
             <div class="metar-header" ref={this.metarHeaderRef}>
-              <div class="raw">{this.rawMetar}</div>
+              <div class="metar-text">
+                <div class="raw">{this.rawMetar}</div>
+                <div class="preset-warning">{this.presetWarning}</div>
+              </div>
               <div class="arrow" />
             </div>
             <div class="details" ref={this.detailsRef} />

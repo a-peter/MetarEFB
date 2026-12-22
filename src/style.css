@@ -85,9 +85,31 @@
   background-color: #3a4354;
 }
 
-.xmetar-page .raw {
+.xmetar-page .metar-text {
   flex: 1 1 0;
+}
+
+.xmetar-page .raw {
   font-family: monospace;
+}
+
+/* With a weather preset, the METAR does not describe the weather in the simulator. */
+.xmetar-page .no-live-weather {
+  background-color: #7a1f24;
+}
+
+.xmetar-page .no-live-weather .metar-header:hover {
+  background-color: #8f2a30;
+}
+
+.xmetar-page .preset-warning {
+  display: none;
+  margin-top: 0.3em;
+  color: #ffd9a0;
+}
+
+.xmetar-page .no-live-weather .preset-warning {
+  display: block;
 }
 
 .xmetar-page .arrow {

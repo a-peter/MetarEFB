@@ -20,6 +20,8 @@
   "status.noNearby": "Keine Flughäfen in der Umgebung mit Pisten ab {length} ft.",
   "status.error": "Fehler: {message}",
 
+  "warning.preset": "Preset „{name}“ aktiv, METAR zeigt echtes Wetter.",
+
   "title.near": "Nahe {airport}",
   "heading.current": "Aktuelles Wetter",
   "heading.supplementary": "Zusätzliche Informationen",
