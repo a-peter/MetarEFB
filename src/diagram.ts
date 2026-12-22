@@ -9,10 +9,11 @@ const DIAGRAM_WIDTH = 500;
 const DIAGRAM_HEIGHT = 260;
 /** Edge length of the runway map. */
 const MAP_SIZE = 240;
-const WIND_WIDTH = 66;
+const WIND_WIDTH = 78;
 const WIND_HEIGHT = 72;
 
-const FONT = "sans-serif";
+/** Fonts of the EFB. The generic "sans-serif" has no umlauts there; the last ones are for Asian languages. */
+const FONT = "Roboto-Bold, Meiryobui, NotoSansSC, Malgun, Arial";
 const MAX_CLOUD_FT = 5000;
 /** Where clouds without a reported height are drawn, marked with "?". */
 const UNKNOWN_BASE_FT = 2000;
@@ -23,7 +24,7 @@ type Ctx = CanvasRenderingContext2D;
 const rad = (deg: number): number => ((deg - 90) * Math.PI) / 180;
 
 function text(ctx: Ctx, value: string, x: number, y: number, size: number, color = "#fff", align: CanvasTextAlign = "center"): void {
-  ctx.font = `bold ${size}px ${FONT}`;
+  ctx.font = `${size}px ${FONT}`;
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.textBaseline = "middle";
@@ -83,10 +84,10 @@ function drawHelipad(ctx: Ctx, x: number, y: number): void {
 }
 
 function windColors(speed: number): [string, string] {
-  if (speed <= 10) return ["#00ff00", "rgba(90,255,90,0.15)"];
-  if (speed <= 20) return ["#ffff00", "rgba(255,255,90,0.25)"];
-  if (speed <= 30) return ["#ff8c00", "rgba(255,165,0,0.25)"];
-  return ["#ff6060", "rgba(255,90,90,0.25)"];
+  if (speed <= 10) return ["#00ff00", "rgba(90,255,90,0.3)"];
+  if (speed <= 20) return ["#ffff00", "rgba(255,255,90,0.35)"];
+  if (speed <= 30) return ["#ff8c00", "rgba(255,165,0,0.4)"];
+  return ["#ff6060", "rgba(255,90,90,0.4)"];
 }
 
 /** Arrow with the speed below it, in a box of WIND_WIDTH x WIND_HEIGHT around the given center. */
@@ -97,30 +98,44 @@ function drawWind(ctx: Ctx, cx: number, cy: number, wind: Wind): void {
     return;
   }
 
-  const radius = 25;
+  const speed = `${wind.speed}${wind.gusts ? ` G ${wind.gusts}` : ""} kt`;
+  text(ctx, speed, cx, cy + WIND_HEIGHT / 2 - 10, 14, color);
   const y = cy - 9;
-  text(ctx, `${wind.speed}${wind.gusts ? `G${wind.gusts}` : ""}kt`, cx, y + radius + 10, 13, color);
-  if (wind.from !== null && wind.to !== null) {
-    ctx.beginPath();
-    ctx.moveTo(cx, y);
-    ctx.arc(cx, y, radius, rad(wind.from + 180), rad(wind.to + 180));
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
   if (wind.degrees === null) {
     text(ctx, "VRB", cx, y + 8, 18, color);
     return;
   }
 
-  // Arrow pointing where the wind blows to.
-  const half = radius - 3;
+  // Arrow and sector begin where the wind comes from and point to where it blows.
+  const arrow = rad(wind.degrees + 180);
+  const angles = [arrow];
+  if (wind.from !== null && wind.to !== null) {
+    const spread = (wind.to - wind.from + 360) % 360;
+    for (let i = 0; i <= 20; i++) angles.push(rad(wind.from + 180 + (spread * i) / 20));
+  }
+  // Fit both into the space above the text, however wide the sector is.
+  const xs = [0, ...angles.map(Math.cos)];
+  const ys = [0, ...angles.map(Math.sin)];
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const length = Math.min(46, (WIND_WIDTH - 8) / (maxX - minX), 48 / (maxY - minY));
+
   ctx.save();
-  ctx.translate(cx, y);
-  ctx.rotate(rad(wind.degrees + 180));
-  line(ctx, -half, 0, half, 0, color, 2);
-  line(ctx, half, 0, half - 10, 6, color, 2);
-  line(ctx, half, 0, half - 10, -6, color, 2);
+  ctx.translate(cx - ((minX + maxX) / 2) * length, y - ((minY + maxY) / 2) * length);
+  if (angles.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    angles.slice(1).forEach((angle) => ctx.lineTo(Math.cos(angle) * length, Math.sin(angle) * length));
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    for (const angle of [angles[1], angles[angles.length - 1]]) {
+      line(ctx, 0, 0, Math.cos(angle) * length, Math.sin(angle) * length, color, 1);
+    }
+  }
+  ctx.rotate(arrow);
+  line(ctx, 0, 0, length, 0, color, 2.5);
+  line(ctx, length, 0, length - 10, 6, color, 2.5);
+  line(ctx, length, 0, length - 10, -6, color, 2.5);
   ctx.restore();
 }
 
