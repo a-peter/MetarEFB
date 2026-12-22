@@ -2,10 +2,9 @@
 import { AirportClass, AirportFacility, AirportRunway } from "@microsoft/msfs-sdk";
 import { CloudLayer, MetarData, Wind } from "./metar";
 
-/** Logical drawing size; the canvas itself has twice the resolution. */
-export const DIAGRAM_WIDTH = 500;
-export const DIAGRAM_HEIGHT = 260;
-export const DIAGRAM_SCALE = 2;
+/** Logical drawing size, scaled to the available width. */
+const DIAGRAM_WIDTH = 500;
+const DIAGRAM_HEIGHT = 260;
 
 const FONT = "sans-serif";
 const MAX_CLOUD_FT = 5000;
@@ -179,8 +178,13 @@ function drawClouds(ctx: Ctx, x: number, bottom: number, width: number, height: 
 export function drawDiagram(canvas: HTMLCanvasElement, metar: MetarData | null, airport: AirportFacility | null): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  ctx.setTransform(DIAGRAM_SCALE, 0, 0, DIAGRAM_SCALE, 0, 0);
-  ctx.clearRect(0, 0, DIAGRAM_WIDTH, DIAGRAM_HEIGHT);
+
+  // Coherent GT ignores a CSS size when it paints a canvas, so the bitmap needs exactly the displayed size.
+  // Setting the size also clears the canvas. The parent has no width while it is hidden.
+  const scale = ((canvas.parentElement && canvas.parentElement.clientWidth) || DIAGRAM_WIDTH) / DIAGRAM_WIDTH;
+  canvas.width = Math.floor(DIAGRAM_WIDTH * scale);
+  canvas.height = Math.floor(DIAGRAM_HEIGHT * scale);
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
   const r = 120;
   const cx = r + 5;

@@ -6,11 +6,18 @@
   height: 100%;
 }
 
+/* The status bar of the EFB (notifications, date) lies on top of the app. This is its height. */
+.xmetar-slot {
+  box-sizing: border-box;
+  padding-top: calc(25px * var(--panel-height, 716) / var(--base-height, 716));
+  background-color: #1b1f27;
+}
+
 .xmetar-page {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 1em;
+  padding: 0.5em 1em;
   overflow-y: auto;
   background-color: #1b1f27;
   color: #fff;
@@ -39,12 +46,12 @@
 
 .xmetar-page .settings {
   justify-content: flex-end;
-  margin: 0.8em 0;
+  margin: 0.4em 0;
 }
 
 .xmetar-page .status {
   min-height: 1.4em;
-  margin: 0.5em 0;
+  margin: 0.2em 0;
   color: #ffc861;
 }
 
@@ -69,10 +76,7 @@
 }
 
 .xmetar-page .diagram {
-  display: block;
-  width: 100%;
-  max-width: 100vmin;
-  margin: 0 auto;
+  display: block; /* sized by drawDiagram() */
 }
 
 .xmetar-page .values {
@@ -87,7 +91,7 @@
   display: flex;
   flex-direction: row;
   width: 50%;
-  padding: 0.3em 0.6em 0.3em 0;
+  padding: 0.15em 0.6em 0.15em 0;
   border-bottom: 1px solid #343b49;
 }
 

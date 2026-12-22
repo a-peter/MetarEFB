@@ -9,7 +9,7 @@ import {
   Subject,
   VNode,
 } from "@microsoft/msfs-sdk";
-import { DIAGRAM_HEIGHT, DIAGRAM_SCALE, DIAGRAM_WIDTH, drawDiagram } from "./diagram";
+import { drawDiagram } from "./diagram";
 import { bearing, compassPoint, distanceNm } from "./geo";
 import {
   Badge,
@@ -87,15 +87,21 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     this.rootNode = node;
     this.updateSettingLabels();
     this.show("report");
-    drawDiagram(this.canvasRef.instance, null, null);
+    this.drawDiagram();
+    window.addEventListener("resize", this.drawDiagram);
     this.refresh();
   }
 
   public destroy(): void {
     this.requestId++;
+    window.removeEventListener("resize", this.drawDiagram);
     if (this.rootNode) FSComponent.shallowDestroy(this.rootNode);
     super.destroy();
   }
+
+  private readonly drawDiagram = (): void => {
+    drawDiagram(this.canvasRef.instance, this.report && this.report.metar, this.report && this.report.airport);
+  };
 
   private show(section: "report" | "nearby"): void {
     this.reportRef.instance.style.display = section === "report" ? "block" : "none";
@@ -210,8 +216,8 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
 
   private setReport(raw: string, airport: AirportFacility | null, nearPosition: boolean): void {
     this.report = { raw, metar: parseMetar(raw), airport, nearPosition };
+    this.show("report"); // first, because the diagram needs the width of the visible section
     this.renderReport();
-    this.show("report");
   }
 
   private renderReport(): void {
@@ -231,7 +237,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
       badges.appendChild(el);
     });
 
-    drawDiagram(this.canvasRef.instance, metar, airport);
+    this.drawDiagram();
 
     const values: [string, string][] = [];
     const temp = (c: number): string => (celsius ? `${c}°C` : `${Math.round(celsiusToFahrenheit(c))}°F`);
@@ -321,12 +327,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
             <div class="badges" ref={this.badgesRef} />
           </div>
           <div class="raw">{this.rawMetar}</div>
-          <canvas
-            ref={this.canvasRef}
-            class="diagram"
-            width={DIAGRAM_WIDTH * DIAGRAM_SCALE}
-            height={DIAGRAM_HEIGHT * DIAGRAM_SCALE}
-          />
+          <canvas ref={this.canvasRef} class="diagram" />
           <div class="values" ref={this.valuesRef} />
           <div class="settings">
             <TTButton
