@@ -173,6 +173,17 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     this.loadAirport(ident);
   };
 
+  /** The text box itself does not react to Enter. The EFB only reports that key as "keypress", without "keydown". */
+  private readonly searchOnEnter = (event: KeyboardEvent): void => {
+    if (event.keyCode !== 13) return;
+    event.preventDefault();
+    const input = event.target as HTMLInputElement;
+    this.query.set(input.value); // the text box updates it with a delay
+    if (!input.value.trim()) return;
+    input.select(); // the field stays active, so typing the next code replaces this one
+    this.search();
+  };
+
   private loadAirport(ident: string): void {
     this.run(`Loading ${ident} ...`, async (isCurrent) => {
       const airport = await this.sim.findAirport(ident);
@@ -336,6 +347,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
                 showDeleteIcon
                 focusOnClear
                 onValueValidated={this.search}
+                onKeyPress={this.searchOnEnter}
               />
             </div>
             <TTButton format={asWritten} key="Search" type="primary" callback={this.search} />
