@@ -175,6 +175,18 @@ function drawClouds(ctx: Ctx, x: number, bottom: number, width: number, height: 
   }
 }
 
+/**
+ * Coherent GT does not always refresh the screen after drawing on a visible canvas and then keeps showing the
+ * old picture. An invisible style change makes it paint the canvas again, once the drawing has been processed.
+ */
+function forceRepaint(canvas: HTMLCanvasElement): void {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      canvas.style.opacity = canvas.style.opacity === "1" ? "0.99" : "1";
+    }),
+  );
+}
+
 export function drawDiagram(canvas: HTMLCanvasElement, metar: MetarData | null, airport: AirportFacility | null): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -203,4 +215,5 @@ export function drawDiagram(canvas: HTMLCanvasElement, metar: MetarData | null, 
     drawClouds(ctx, 300, 240, 160, 215, metar);
   }
   drawCompassRose(ctx, cx, cy, r);
+  forceRepaint(canvas);
 }
