@@ -15,6 +15,7 @@ import { bearing, compassPoint, distanceNm } from "./geo";
 import {
   Badge,
   celsiusToFahrenheit,
+  cloudText,
   colourState,
   densityAltitude,
   flightCategory,
@@ -318,7 +319,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     }
     if (metar.visibility) values.push(["Visibility", metar.visibility.text]);
     if (metar.conditions.length) values.push(["Conditions", metar.conditions.join(" ")]);
-    if (metar.clouds.length) values.push(["Clouds", metar.clouds.map((c) => `${c.code} ${c.height} ft`).join(", ")]);
+    if (metar.clouds.length) values.push(["Clouds", metar.clouds.map(cloudText).join(", ")]);
     if (metar.tempC !== null) {
       values.push(["Temp / Dew", metar.dewC === null ? temp(metar.tempC) : `${temp(metar.tempC)} / ${temp(metar.dewC)}`]);
       if (metar.dewC !== null) values.push(["Humidity", `${relativeHumidity(metar.tempC, metar.dewC)} %`]);

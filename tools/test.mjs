@@ -10,7 +10,7 @@ const { outputFiles } = await build({
   format: "esm",
   write: false,
 });
-const { parseMetar, flightCategory, colourState, describeMetar } = await import(
+const { cloudText, parseMetar, flightCategory, colourState, describeMetar } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -52,12 +52,26 @@ assert.equal(flightCategory(m).label, "VFR");
 m = parseMetar("XXXX 281400Z AUTO /////KT //// // ////// ///// Q1018");
 assert.deepEqual([m.wind, m.visibility, m.tempC, m.qnhHpa], [null, null, null, 1018]);
 
+// Cumulonimbus and towering cumulus, also without height or amount.
+m = parseMetar("ENBR 221650Z 18015KT 9999 FEW012CB SCT020TCU BKN///CB //////TCU BKN030/// ////// 06/03 Q0998");
+assert.deepEqual(m.clouds, [
+  { code: "FEW", height: 1200, type: "CB" },
+  { code: "SCT", height: 2000, type: "TCU" },
+  { code: "BKN", height: null, type: "CB" },
+  { code: "///", height: null, type: "TCU" },
+  { code: "BKN", height: 3000 },
+]);
+assert.deepEqual(m.clouds.map(cloudText), [
+  "FEW CB 1200 ft", "SCT TCU 2000 ft", "BKN CB (height unknown)", "TCU (height unknown)", "BKN 3000 ft",
+]);
+assert.deepEqual([m.tempC, flightCategory(m).label], [6, "VFR"]);
+
 // Plain text of the coded groups.
 assert.deepEqual(describeMetar("METAR EHAM 221625Z 20001KT 9999 -DZRA FEW009 BKN014CB 07/06 Q1009 TEMPO BKN009"), {
   observed: [
     ["-DZRA", "Light drizzle and rain"],
     ["FEW009", "Few clouds (1-2/8) at 900 ft above airfield"],
-    ["BKN014CB", "Broken clouds (5-7/8) at 1400 ft above airfield, cumulonimbus"],
+    ["BKN014CB", "Broken clouds (5-7/8) at 1400 ft above airfield, cumulonimbus (thundercloud)"],
   ],
   supplementary: [["TEMPO", "Forecast (next 2 h), temporarily: broken clouds (5-7/8) at 900 ft above airfield"]],
 });
@@ -121,6 +135,9 @@ for (const [group, text] of [
 }
 for (const [group, text] of [
   ["VV002", "Sky obscured, vertical visibility 200 ft above airfield"],
+  ["SCT020TCU", "Scattered clouds (3-4/8) at 2000 ft above airfield, towering cumulus"],
+  ["BKN///CB", "Broken clouds (5-7/8) at unknown height, cumulonimbus (thundercloud)"],
+  ["//////CB", "Clouds of unknown amount at unknown height, cumulonimbus (thundercloud)"],
   ["CAVOK", "Visibility 10 km or more, no significant clouds or weather"],
   ["XXYY", undefined],
 ]) {

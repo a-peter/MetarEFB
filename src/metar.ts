@@ -18,9 +18,12 @@ export interface Visibility {
 }
 
 export interface CloudLayer {
-  code: "FEW" | "SCT" | "BKN" | "OVC" | "VV";
-  /** Feet above ground. */
-  height: number;
+  /** "///" if an automated station could not determine the amount. */
+  code: "FEW" | "SCT" | "BKN" | "OVC" | "VV" | "///";
+  /** Feet above ground, or null if not reported. */
+  height: number | null;
+  /** Cumulonimbus or towering cumulus. */
+  type?: "CB" | "TCU";
 }
 
 export interface MetarData {
@@ -103,8 +106,11 @@ export function parseMetar(raw: string): MetarData {
         miles: meters === 9999 ? 10 : meters / METERS_PER_MILE,
         text: meters === 9999 ? ">= 10 km" : `${meters} m`,
       };
-    } else if ((m = token.match(/^(FEW|SCT|BKN|OVC|VV)(\d{3})/))) {
-      data.clouds.push({ code: m[1] as CloudLayer["code"], height: Number(m[2]) * 100 });
+    } else if ((m = token.match(/^(FEW|SCT|BKN|OVC|VV)(\d{3})(CB|TCU)?/) || token.match(/^(\w{3}|\/{3})(\d{3}|\/{3})(CB|TCU)$/))) {
+      // Amount or height may be missing ("BKN///CB", "//////CB"), which only matters for these cloud types.
+      const layer: CloudLayer = { code: m[1] as CloudLayer["code"], height: m[2] === "///" ? null : Number(m[2]) * 100 };
+      if (m[3]) layer.type = m[3] as CloudLayer["type"];
+      data.clouds.push(layer);
     } else if (data.tempC === null && (m = token.match(/^(M?\d+)\/(M?\d+)?$/))) {
       data.tempC = signed(m[1]);
       data.dewC = m[2] ? signed(m[2]) : null;
@@ -118,6 +124,11 @@ export function parseMetar(raw: string): MetarData {
     }
   }
   return data;
+}
+
+/** Short text such as "SCT CB 3000 ft". */
+export function cloudText({ code, type, height }: CloudLayer): string {
+  return [code === "///" ? "" : code, type, height === null ? "(height unknown)" : `${height} ft`].filter(Boolean).join(" ");
 }
 
 export const celsiusToFahrenheit = (c: number): number => c * 1.8 + 32;
@@ -140,7 +151,7 @@ export function densityAltitude(elevationFt: number, qnhHpa: number, tempC: numb
 function ceiling(metar: MetarData): number {
   return metar.clouds
     .filter((c) => c.code === "BKN" || c.code === "OVC" || c.code === "VV")
-    .reduce((min, c) => Math.min(min, c.height), 99999);
+    .reduce((min, c) => (c.height === null ? min : Math.min(min, c.height)), 99999);
 }
 
 export interface Badge {

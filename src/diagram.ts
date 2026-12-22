@@ -8,6 +8,8 @@ const DIAGRAM_HEIGHT = 260;
 
 const FONT = "sans-serif";
 const MAX_CLOUD_FT = 5000;
+/** Where clouds without a reported height are drawn, marked with "?". */
+const UNKNOWN_BASE_FT = 2000;
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -153,6 +155,7 @@ const CLOUD_STYLES: Record<CloudLayer["code"], CloudStyle | null> = {
   BKN: { clouds: [[0, 0.3, 18], [0.34, 0.36, 21], [0.75, 0.25, 18]], top: "#e8ecf2", bottom: "#8490a2" },
   OVC: { clouds: [[0, 1, 21]], top: "#bcc4d0", bottom: "#566171" },
   VV: null,
+  "///": null,
 };
 
 /** Relative heights of the lobes, so that a cloud looks irregular but the same on every drawing. */
@@ -196,6 +199,103 @@ function drawCloud(ctx: Ctx, x: number, base: number, width: number, height: num
   }
 }
 
+/** Start and width of the towers of cumulonimbus and towering cumulus, as fractions of the diagram width. */
+const TOWERS: Record<CloudLayer["code"], [number, number][]> = {
+  FEW: [[0.29, 0.42]],
+  SCT: [[0.04, 0.38], [0.58, 0.38]],
+  BKN: [[0, 0.32], [0.34, 0.32], [0.68, 0.32]],
+  OVC: [[0, 0.4], [0.3, 0.4], [0.6, 0.4]],
+  VV: [],
+  "///": [[0.29, 0.42]],
+};
+
+const TYPE_COLORS = { CB: "#ff6b6b", TCU: "#ffa040" };
+
+/** A cloud much higher than wide, built from rows of lobes that get narrower towards the top. */
+function drawTower(ctx: Ctx, x: number, base: number, width: number, height: number, top: string, bottom: string): void {
+  const body = ctx.createLinearGradient(0, base - height, 0, base);
+  body.addColorStop(0, top);
+  body.addColorStop(1, bottom);
+  const radius = Math.min(width * 0.21, height * 0.3);
+  const rows = Math.max(1, Math.round((height - 2 * radius) / (radius * 0.9)) + 1);
+  // From top to bottom, so that lower lobes stand in front of the higher ones.
+  for (let row = rows - 1; row >= 0; row--) {
+    const level = rows === 1 ? 0 : row / (rows - 1);
+    const cy = base - radius - level * (height - 2 * radius);
+    // Wide base, narrower above, with bulges on alternating sides.
+    const reach = (width / 2 - radius) * (1 - 0.5 * Math.sqrt(level));
+    const sway = row === 0 ? 0 : Math.sin(row * 2.1) * radius * 0.35;
+    const lobes = [-1, 1, -0.35, 0.35].map((side, i) => {
+      const size = radius * LOBE_HEIGHTS[(row * 2 + i) % LOBE_HEIGHTS.length];
+      return [x + width / 2 + side * reach + sway, row === 0 ? base - size : cy, size];
+    });
+    for (const [lx, ly, size] of lobes) {
+      ctx.fillStyle = body;
+      fillCircle(ctx, lx, ly, size);
+      const hx = lx - size * 0.25;
+      const hy = ly - size * 0.3;
+      const light = ctx.createRadialGradient(hx, hy, 0, hx, hy, size * 0.7);
+      light.addColorStop(0, "rgba(255,255,255,0.3)");
+      light.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = light;
+      fillCircle(ctx, hx, hy, size * 0.7);
+    }
+  }
+  ctx.fillStyle = bottom;
+  ctx.fillRect(x + radius * 0.8, base - radius * 0.5, width - radius * 1.6, radius * 0.5);
+}
+
+/** The flat, spread top of a cumulonimbus. */
+function drawAnvil(ctx: Ctx, cx: number, top: number, width: number, height: number): void {
+  const half = width / 2;
+  const fill = ctx.createLinearGradient(0, top, 0, top + height);
+  fill.addColorStop(0, "#f2f5f9");
+  fill.addColorStop(1, "#aab4c3");
+  ctx.beginPath();
+  ctx.moveTo(cx - half, top + height * 0.15);
+  ctx.quadraticCurveTo(cx, top - height * 0.15, cx + half, top + height * 0.15);
+  ctx.quadraticCurveTo(cx + half * 0.5, top + height * 0.45, cx + half * 0.3, top + height);
+  ctx.lineTo(cx - half * 0.3, top + height);
+  ctx.quadraticCurveTo(cx - half * 0.5, top + height * 0.45, cx - half, top + height * 0.15);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function drawLightning(ctx: Ctx, cx: number, top: number, bottom: number): void {
+  const h = bottom - top;
+  ctx.beginPath();
+  ctx.moveTo(cx + 3, top);
+  ctx.lineTo(cx - 5, top + h * 0.55);
+  ctx.lineTo(cx, top + h * 0.55);
+  ctx.lineTo(cx - 4, bottom);
+  ctx.lineTo(cx + 7, top + h * 0.4);
+  ctx.lineTo(cx + 2, top + h * 0.4);
+  ctx.lineTo(cx + 9, top);
+  ctx.closePath();
+  ctx.fillStyle = "#ffe14d";
+  ctx.fill();
+}
+
+/** The report does not contain the tops: a cumulonimbus always reaches the upper edge, a towering cumulus less. */
+function drawTowers(ctx: Ctx, x: number, base: number, width: number, layer: CloudLayer, ground: number, lightning: boolean): void {
+  const highest = base - 3;
+  for (const [start, w] of TOWERS[layer.code]) {
+    const left = x + start * width;
+    const towerWidth = w * width;
+    const cx = left + towerWidth / 2;
+    if (layer.type === "TCU") {
+      drawTower(ctx, left, base, towerWidth * 0.8, Math.min(65, highest), "#ffffff", "#8f9bae");
+      continue;
+    }
+    const anvil = Math.min(38, highest * 0.45);
+    const room = 2 * Math.min(cx - x, x + width - cx) + 12;
+    drawTower(ctx, left, base, towerWidth, highest - anvil * 0.5, "#cdd4df", "#3f4858");
+    drawAnvil(ctx, cx, base - highest, Math.min(towerWidth * 1.75, room), anvil);
+    if (lightning) drawLightning(ctx, cx, base - 6, Math.min(ground, base + 26));
+  }
+}
+
 function drawClouds(ctx: Ctx, x: number, bottom: number, width: number, height: number, metar: MetarData): void {
   for (let ft = 0; ft <= MAX_CLOUD_FT; ft += 1000) {
     const y = bottom - (ft / MAX_CLOUD_FT) * height;
@@ -203,15 +303,30 @@ function drawClouds(ctx: Ctx, x: number, bottom: number, width: number, height: 
     text(ctx, String(ft), x - 6, y, 11, "#aab", "right");
   }
 
-  const visible = metar.clouds.filter((c) => c.height <= MAX_CLOUD_FT);
+  const visible = metar.clouds.filter((c) => c.height === null || c.height <= MAX_CLOUD_FT);
+  const baseOf = (layer: CloudLayer): number =>
+    bottom - ((layer.height === null ? UNKNOWN_BASE_FT : layer.height) / MAX_CLOUD_FT) * height;
   if (visible.length === 0) {
     const label = metar.clouds.length === 0 ? "CAVOK / NSC" : `Clouds above ${MAX_CLOUD_FT} ft`;
     text(ctx, label, x + width / 2, bottom - height / 2, 14);
     return;
   }
 
+  // Towers first, so that they do not hide the other layers.
+  const lightning = metar.conditions.some((c) => /^[+-]?TS/.test(c));
+  for (const type of ["CB", "TCU"]) {
+    for (const layer of visible.filter((c) => c.type === type)) {
+      drawTowers(ctx, x, baseOf(layer), width, layer, bottom, lightning);
+    }
+  }
+
   for (const layer of visible) {
-    const base = bottom - (layer.height / MAX_CLOUD_FT) * height;
+    const base = baseOf(layer);
+    if (layer.type) {
+      const label = [layer.code === "///" ? "" : layer.code, layer.type, layer.height === null ? "?" : ""];
+      text(ctx, label.filter(Boolean).join(" "), x + width + 6, base - 9, 12, TYPE_COLORS[layer.type], "left");
+      continue;
+    }
     if (layer.code === "VV") {
       ctx.save();
       ctx.setLineDash([5, 3]);
@@ -268,7 +383,7 @@ export function drawDiagram(
       if (airport.airportClass === AirportClass.HeliportOnly) drawHelipad(ctx, cx, cy + 62);
     }
     if (metar.wind) drawWind(ctx, cx, cy, metar.wind);
-    drawClouds(ctx, 300, 240, 160, 215, metar);
+    drawClouds(ctx, 288, 240, 150, 215, metar);
   }
   drawCompassRose(ctx, cx, cy, r);
   forceRepaint(canvas);

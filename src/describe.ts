@@ -45,7 +45,10 @@ const CLOUDS: Record<CloudLayer["code"], string> = {
   BKN: "broken clouds (5-7/8)",
   OVC: "overcast (8/8)",
   VV: "sky obscured, vertical visibility",
+  "///": "clouds of unknown amount",
 };
+
+const CLOUD_TYPES = { CB: "cumulonimbus (thundercloud)", TCU: "towering cumulus" };
 
 const FIXED: Record<string, string> = {
   CAVOK: "visibility 10 km or more, no significant clouds or weather",
@@ -103,8 +106,9 @@ function describeWeather(token: string): string | null {
   if (FIXED[token]) return FIXED[token];
   const { clouds } = parseMetar(`XXXX ${token}`);
   if (clouds.length) {
-    const type = /CB$/.test(token) ? ", cumulonimbus" : /TCU$/.test(token) ? ", towering cumulus" : "";
-    return `${CLOUDS[clouds[0].code]} ${clouds[0].code === "VV" ? "" : "at "}${clouds[0].height} ft above airfield${type}`;
+    const [{ code, type, height }] = clouds;
+    const at = height === null ? "at unknown height" : `${code === "VV" ? "" : "at "}${height} ft above airfield`;
+    return `${CLOUDS[code]} ${at}${type ? `, ${CLOUD_TYPES[type]}` : ""}`;
   }
   return describeCondition(token);
 }
