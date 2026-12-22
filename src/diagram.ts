@@ -139,7 +139,62 @@ function drawWind(ctx: Ctx, cx: number, cy: number, wind: Wind): void {
   text(ctx, label, cx + Math.cos(a) * (length - 5), cy + Math.sin(a) * (length - 5), 13, color);
 }
 
-const CLOUD_COUNTS: Record<CloudLayer["code"], number> = { FEW: 2, SCT: 4, BKN: 7, OVC: 10, VV: 0 };
+interface CloudStyle {
+  /** Start and width as fractions of the diagram width, height in drawing units. */
+  clouds: [number, number, number][];
+  top: string;
+  bottom: string;
+}
+
+/** The covered width roughly matches the reported eighths; denser layers are also darker. */
+const CLOUD_STYLES: Record<CloudLayer["code"], CloudStyle | null> = {
+  FEW: { clouds: [[0.12, 0.16, 14], [0.64, 0.18, 16]], top: "#ffffff", bottom: "#c3ccd9" },
+  SCT: { clouds: [[0.02, 0.19, 16], [0.36, 0.24, 19], [0.78, 0.18, 15]], top: "#ffffff", bottom: "#aab5c5" },
+  BKN: { clouds: [[0, 0.3, 18], [0.34, 0.36, 21], [0.75, 0.25, 18]], top: "#e8ecf2", bottom: "#8490a2" },
+  OVC: { clouds: [[0, 1, 21]], top: "#bcc4d0", bottom: "#566171" },
+  VV: null,
+};
+
+/** Relative heights of the lobes, so that a cloud looks irregular but the same on every drawing. */
+const LOBE_HEIGHTS = [0.8, 1, 0.86, 0.96, 0.76, 0.92];
+
+function fillCircle(ctx: Ctx, cx: number, cy: number, radius: number): void {
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
+/** A cloud with a flat base and a billowy top. */
+function drawCloud(ctx: Ctx, x: number, base: number, width: number, height: number, style: CloudStyle): void {
+  const count = Math.max(3, Math.round(width / (height * 0.6)));
+  const endRadius = height * 0.3;
+  const lobes: [number, number][] = []; // x and radius; every lobe stands on the base
+  for (let i = 0; i < count; i++) {
+    const isEnd = i === 0 || i === count - 1;
+    const radius = isEnd ? endRadius : (height / 2) * LOBE_HEIGHTS[i % LOBE_HEIGHTS.length];
+    lobes.push([x + endRadius + ((width - 2 * endRadius) * i) / (count - 1), radius]);
+  }
+
+  // Every shape is filled on its own, because Coherent GT leaves holes where shapes of one path overlap.
+  // They share one gradient and therefore blend into a single cloud.
+  const body = ctx.createLinearGradient(0, base - height, 0, base);
+  body.addColorStop(0, style.top);
+  body.addColorStop(1, style.bottom);
+  ctx.fillStyle = body;
+  ctx.fillRect(x + endRadius, base - height * 0.5, width - 2 * endRadius, height * 0.5);
+  for (const [cx, radius] of lobes) fillCircle(ctx, cx, base - radius, radius);
+
+  // Light from the upper left makes the lobes stand out.
+  for (const [cx, radius] of lobes) {
+    const lx = cx - radius * 0.25;
+    const ly = base - radius * 1.3;
+    const light = ctx.createRadialGradient(lx, ly, 0, lx, ly, radius * 0.7);
+    light.addColorStop(0, "rgba(255,255,255,0.6)");
+    light.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = light;
+    fillCircle(ctx, lx, ly, radius * 0.7);
+  }
+}
 
 function drawClouds(ctx: Ctx, x: number, bottom: number, width: number, height: number, metar: MetarData): void {
   for (let ft = 0; ft <= MAX_CLOUD_FT; ft += 1000) {
@@ -155,7 +210,6 @@ function drawClouds(ctx: Ctx, x: number, bottom: number, width: number, height: 
     return;
   }
 
-  const radius = 10;
   for (const layer of visible) {
     const base = bottom - (layer.height / MAX_CLOUD_FT) * height;
     if (layer.code === "VV") {
@@ -164,14 +218,11 @@ function drawClouds(ctx: Ctx, x: number, bottom: number, width: number, height: 
       line(ctx, x, base, x + width, base, "#ff4040", 2);
       ctx.restore();
     }
-    const count = CLOUD_COUNTS[layer.code];
-    ctx.fillStyle = "rgba(255,255,255,0.6)";
-    for (let i = 0; i < count; i++) {
-      ctx.beginPath();
-      ctx.arc(x + (width / count) * (i + 0.5), base - radius, radius, 0, 2 * Math.PI);
-      ctx.fill();
+    const style = CLOUD_STYLES[layer.code];
+    if (style) {
+      style.clouds.forEach(([start, w, h]) => drawCloud(ctx, x + start * width, base, w * width, h, style));
     }
-    text(ctx, layer.code, x + width + 6, base - (layer.code === "VV" ? 0 : radius), 12, "#fff", "left");
+    text(ctx, layer.code, x + width + 6, base - (layer.code === "VV" ? 0 : 9), 12, "#fff", "left");
   }
 }
 
