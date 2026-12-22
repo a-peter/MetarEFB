@@ -56,6 +56,16 @@ function element(tag: string, className: string, text = ""): HTMLElement {
   return el;
 }
 
+function fillTable(container: HTMLElement, rows: [string, string][]): void {
+  container.innerHTML = "";
+  for (const [label, value] of rows) {
+    const row = element("div", "value-row");
+    row.appendChild(element("div", "value-label", label));
+    row.appendChild(element("div", "value-text", value));
+    container.appendChild(row);
+  }
+}
+
 export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private readonly sim = new Sim(this.props.bus);
   private readonly settings = loadSettings();
@@ -76,6 +86,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private readonly badgesRef = FSComponent.createRef<HTMLDivElement>();
   private readonly canvasRef = FSComponent.createRef<HTMLCanvasElement>();
   private readonly valuesRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly frequenciesRef = FSComponent.createRef<HTMLDivElement>();
 
   private report: Report | null = null;
   private rootNode?: VNode;
@@ -240,6 +251,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     this.drawDiagram();
 
     const values: [string, string][] = [];
+    const frequencies: [string, string][] = [];
     const temp = (c: number): string => (celsius ? `${c}°C` : `${Math.round(celsiusToFahrenheit(c))}°F`);
     if (metar.time) values.push(["Observed", metar.time]);
     if (metar.wind) {
@@ -267,18 +279,12 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
       }
       for (const [label, types] of FREQUENCY_GROUPS) {
         const found = airport.frequencies.filter((f) => types.includes(f.type)).map((f) => f.freqMHz.toFixed(3));
-        if (found.length) values.push([label, Array.from(new Set(found)).join(", ")]);
+        if (found.length) frequencies.push([label, Array.from(new Set(found)).join(", ")]);
       }
     }
 
-    const container = this.valuesRef.instance;
-    container.innerHTML = "";
-    for (const [label, value] of values) {
-      const row = element("div", "value-row");
-      row.appendChild(element("div", "value-label", label));
-      row.appendChild(element("div", "value-text", value));
-      container.appendChild(row);
-    }
+    fillTable(this.valuesRef.instance, values);
+    fillTable(this.frequenciesRef.instance, frequencies);
   }
 
   private updateSettingLabels(): void {
@@ -329,6 +335,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
           <div class="raw">{this.rawMetar}</div>
           <canvas ref={this.canvasRef} class="diagram" />
           <div class="values" ref={this.valuesRef} />
+          <div class="values frequencies" ref={this.frequenciesRef} />
           <div class="settings">
             <TTButton
               format={asWritten}

@@ -95,6 +95,11 @@
   border-bottom: 1px solid #343b49;
 }
 
+/* Airports can have many frequencies, so each kind gets the full width. */
+.xmetar-page .frequencies .value-row {
+  width: 100%;
+}
+
 .xmetar-page .value-label {
   flex: 0 0 7em;
   color: #9aa5b8;
