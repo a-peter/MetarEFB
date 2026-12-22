@@ -9,6 +9,7 @@ import {
   Subject,
   VNode,
 } from "@microsoft/msfs-sdk";
+import { describeMetar } from "./describe";
 import { drawDiagram } from "./diagram";
 import { bearing, compassPoint, distanceNm } from "./geo";
 import {
@@ -86,6 +87,9 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private readonly nearbyRef = FSComponent.createRef<HTMLDivElement>();
   private readonly nearbyListRef = FSComponent.createRef<HTMLDivElement>();
   private readonly badgesRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly metarRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly metarHeaderRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly detailsRef = FSComponent.createRef<HTMLDivElement>();
   private readonly diagramRef = FSComponent.createRef<HTMLDivElement>();
   private readonly canvasRef = FSComponent.createRef<HTMLCanvasElement>();
   private readonly valuesRef = FSComponent.createRef<HTMLDivElement>();
@@ -102,6 +106,8 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     super.onAfterRender(node);
     this.rootNode = node;
     this.updateSettingLabels();
+    this.updateDetails();
+    this.metarHeaderRef.instance.addEventListener("click", this.toggleDetails);
     this.show("report");
     this.drawDiagram();
     // The tablet can be rotated or resized while this app is hidden, when it has no width. A resize event
@@ -129,6 +135,16 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     if (width > 0 && (width < this.diagramWidth || width > this.diagramWidth + DIAGRAM_TOLERANCE_PX)) {
       this.drawDiagram();
     }
+  };
+
+  private updateDetails(): void {
+    this.metarRef.instance.classList.toggle("open", this.settings.showDetails);
+  }
+
+  private readonly toggleDetails = (): void => {
+    this.settings.showDetails = !this.settings.showDetails;
+    saveSettings(this.settings);
+    this.updateDetails();
   };
 
   private show(section: "report" | "nearby"): void {
@@ -265,6 +281,17 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     const { celsius, hpa, showDensityAltitude } = this.settings;
 
     this.rawMetar.set(raw);
+    const { observed, supplementary } = describeMetar(raw);
+    const details = this.detailsRef.instance;
+    details.innerHTML = "";
+    for (const [heading, rows] of [
+      ["Current weather", observed.length ? observed : [["", "No weather or clouds reported"]]],
+      ["Supplementary information", supplementary],
+    ] as [string, [string, string][]][]) {
+      if (!rows.length) continue;
+      details.appendChild(element("div", "details-heading", heading));
+      fillTable(details.appendChild(element("div", "")), rows);
+    }
     this.title.set(airport ? `${nearPosition ? "Near " : ""}${airportIdent(airport)}  ${airportName(airport)}` : metar.icao);
 
     const badges = this.badgesRef.instance;
@@ -363,7 +390,13 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
             <div class="report-title">{this.title}</div>
             <div class="badges" ref={this.badgesRef} />
           </div>
-          <div class="raw">{this.rawMetar}</div>
+          <div class="metar" ref={this.metarRef}>
+            <div class="metar-header" ref={this.metarHeaderRef}>
+              <div class="raw">{this.rawMetar}</div>
+              <div class="arrow" />
+            </div>
+            <div class="details" ref={this.detailsRef} />
+          </div>
           <div class="diagram" ref={this.diagramRef}>
             <canvas ref={this.canvasRef} />
           </div>

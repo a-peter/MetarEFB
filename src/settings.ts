@@ -6,10 +6,18 @@ export interface Settings {
   showDensityAltitude: boolean;
   /** Runway filter of the nearby list, in feet. */
   minRunwayFt: number;
+  /** Whether the explanation of the METAR is unfolded. */
+  showDetails: boolean;
 }
 
 const KEY = "ape42-xmetar-settings";
-const DEFAULTS: Settings = { celsius: true, hpa: true, showDensityAltitude: true, minRunwayFt: 0 };
+const DEFAULTS: Settings = {
+  celsius: true,
+  hpa: true,
+  showDensityAltitude: true,
+  minRunwayFt: 0,
+  showDetails: false,
+};
 
 export function loadSettings(): Settings {
   try {

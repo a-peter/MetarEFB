@@ -112,7 +112,8 @@ export function parseMetar(raw: string): MetarData {
       const value = Number(m[2]);
       data.qnhHpa = m[1] === "Q" ? value : Math.round((value / 100) * HPA_PER_INHG);
       data.qnhInhg = m[1] === "Q" ? value / HPA_PER_INHG : value / 100;
-    } else if (/^(\+|-|VC)?([A-Z]{2}){1,4}$/.test(token) && token !== "AUTO") {
+    } else if (/^(\+|-|VC)?(?!RE)([A-Z]{2}){1,4}$/.test(token) && token !== "AUTO") {
+      // "RE.." is recent weather, which was over at the time of observation.
       data.conditions.push(token);
     }
   }

@@ -5,12 +5,12 @@ import { build } from "esbuild";
 import { ROOT } from "./config.mjs";
 
 const { outputFiles } = await build({
-  entryPoints: [path.join(ROOT, "src/metar.ts")],
+  stdin: { contents: 'export * from "./metar"; export * from "./describe";', resolveDir: path.join(ROOT, "src") },
   bundle: true,
   format: "esm",
   write: false,
 });
-const { parseMetar, flightCategory, colourState } = await import(
+const { parseMetar, flightCategory, colourState, describeMetar } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -51,5 +51,44 @@ assert.equal(flightCategory(m).label, "VFR");
 // Missing groups must neither throw nor swallow the following ones.
 m = parseMetar("XXXX 281400Z AUTO /////KT //// // ////// ///// Q1018");
 assert.deepEqual([m.wind, m.visibility, m.tempC, m.qnhHpa], [null, null, null, 1018]);
+
+// Plain text of the coded groups.
+assert.deepEqual(describeMetar("METAR EHAM 221625Z 20001KT 9999 -DZRA FEW009 BKN014CB 07/06 Q1009 TEMPO BKN009"), {
+  observed: [
+    ["-DZRA", "Light drizzle and rain"],
+    ["FEW009", "Few clouds (1-2/8) at 900 ft above airfield"],
+    ["BKN014CB", "Broken clouds (5-7/8) at 1400 ft above airfield, cumulonimbus"],
+  ],
+  supplementary: [["TEMPO", "Forecast (next 2 h), temporarily: broken clouds (5-7/8) at 900 ft above airfield"]],
+});
+const meaning = (group) => (describeMetar(`XXXX 281400Z AUTO ${group} 07/06 Q1018`).observed[0] || [])[1];
+for (const [group, text] of [
+  ["+TSRAGR", "Thunderstorm with heavy rain and hail"],
+  ["TS", "Thunderstorm"],
+  ["-SHRASN", "Light rain and snow showers"],
+  ["VCSH", "Showers in the vicinity"],
+  ["VCTS", "Thunderstorm in the vicinity"],
+  ["BCFG", "Patches of fog"],
+  ["FZFG", "Freezing fog"],
+  ["-FZDZ", "Light freezing drizzle"],
+  ["+FC", "Tornado or waterspout"],
+  ["VV002", "Sky obscured, vertical visibility 200 ft above airfield"],
+  ["CAVOK", "Visibility 10 km or more, no significant clouds or weather"],
+  ["XXYY", undefined],
+]) {
+  assert.equal(meaning(group), text, group);
+}
+assert.deepEqual(describeMetar("METAR EDDH 221250Z 9000 05/04 Q1009 BECMG FM1330 24015G25KT 4500 BR NSC TEMPO TL1500 +SHRA RMK QFE 750").supplementary, [
+  ["BECMG", "Forecast (next 2 h), becoming: from 13:30Z; wind 240° / 15 kt, gusts 25 kt; visibility 4500 m; mist; no significant clouds"],
+  ["TEMPO", "Forecast (next 2 h), temporarily: until 15:00Z; heavy rain showers"],
+  ["RMK", "QFE 750"],
+]);
+// Recent weather is no current condition.
+const recent = "METAR EDDF 061150Z 23008KT 4000 -DZ BKN008 03/02 Q1008 RESN NOSIG";
+assert.deepEqual(parseMetar(recent).conditions, ["-DZ"]);
+assert.deepEqual(describeMetar(recent).supplementary, [
+  ["RESN", "Recent snow"],
+  ["NOSIG", "Forecast (next 2 h): no significant changes"],
+]);
 
 console.log("All METAR checks passed.");
