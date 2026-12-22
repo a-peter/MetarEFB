@@ -1,0 +1,120 @@
+/* Coherent GT is roughly Chrome 49: flexbox works, but no grid and no flex "gap".
+   All sizes derive from this font size, so the page scales with the tablet. */
+.xmetar-app,
+.xmetar-slot {
+  width: 100%;
+  height: 100%;
+}
+
+.xmetar-page {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 1em;
+  overflow-y: auto;
+  background-color: #1b1f27;
+  color: #fff;
+  font-size: 2.4vmin;
+}
+
+.xmetar-page .toolbar,
+.xmetar-page .settings,
+.xmetar-page .report-header,
+.xmetar-page .badges {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.xmetar-page .search-box {
+  flex: 1 1 0;
+  min-width: 6em;
+  text-transform: uppercase;
+}
+
+.xmetar-page .toolbar button,
+.xmetar-page .settings button {
+  margin-left: 0.5em;
+}
+
+.xmetar-page .settings {
+  justify-content: flex-end;
+  margin: 0.8em 0;
+}
+
+.xmetar-page .status {
+  min-height: 1.4em;
+  margin: 0.5em 0;
+  color: #ffc861;
+}
+
+.xmetar-page .report-title {
+  flex: 1 1 0;
+  font-size: 1.3em;
+  font-weight: bold;
+}
+
+.xmetar-page .badge {
+  margin-left: 0.4em;
+  padding: 0.2em 0.7em;
+  border-radius: 0.4em;
+  font-weight: bold;
+}
+
+.xmetar-page .raw {
+  margin: 0.6em 0;
+  padding: 0.5em;
+  background-color: #2a303c;
+  font-family: monospace;
+}
+
+.xmetar-page .diagram {
+  display: block;
+  width: 100%;
+  max-width: 100vmin;
+  margin: 0 auto;
+}
+
+.xmetar-page .values {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 0.6em;
+}
+
+.xmetar-page .value-row {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  width: 50%;
+  padding: 0.3em 0.6em 0.3em 0;
+  border-bottom: 1px solid #343b49;
+}
+
+.xmetar-page .value-label {
+  flex: 0 0 7em;
+  color: #9aa5b8;
+}
+
+.xmetar-page .value-text {
+  flex: 1 1 0;
+}
+
+.xmetar-page .nearby-row {
+  margin-bottom: 0.5em;
+  padding: 0.6em 0.8em;
+  border-radius: 0.4em;
+  background-color: #2a303c;
+}
+
+.xmetar-page .nearby-row:hover {
+  background-color: #3a4354;
+}
+
+.xmetar-page .nearby-name {
+  font-weight: bold;
+}
+
+.xmetar-page .nearby-info {
+  color: #9aa5b8;
+}

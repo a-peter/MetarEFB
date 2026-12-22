@@ -1,0 +1,21 @@
+{
+  "name": "ape42-efb-xmetar",
+  "version": "0.1.0",
+  "description": "xMETAR as an app for the MSFS 2024 EFB",
+  "private": true,
+  "license": "MIT",
+  "author": "Ape42_3060",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && node tools/build.mjs",
+    "dev": "node tools/dev.mjs",
+    "check": "tsc",
+    "test": "node tools/test.mjs"
+  },
+  "devDependencies": {
+    "@microsoft/msfs-sdk": "2.1.1",
+    "@microsoft/msfs-types": "^1.14.6",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.6.3"
+  }
+}

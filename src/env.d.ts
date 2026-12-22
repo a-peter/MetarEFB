@@ -1,0 +1,17 @@
+declare module "*.css" {
+  const text: string;
+  export default text;
+}
+
+/** Shared between successive versions of the bundle, so a new build can replace the page in place. */
+interface XMetarHot {
+  build: string;
+  createPage: (bus: import("@microsoft/msfs-sdk").EventBus) => import("@microsoft/msfs-sdk").VNode;
+  slots: Set<{ refresh(): void }>;
+  /** Last request, repeated after a hot swap. */
+  last?: { type: "airport"; ident: string } | { type: "position" };
+}
+
+interface Window {
+  __xmetarHot?: XMetarHot;
+}

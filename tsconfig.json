@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "es2017",
+    "lib": ["es2017", "dom", "dom.iterable"],
+    "module": "ES2020",
+    "moduleResolution": "node",
+    "jsx": "react",
+    "jsxFactory": "FSComponent.buildComponent",
+    "jsxFragmentFactory": "FSComponent.Fragment",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "baseUrl": ".",
+    "types": ["@microsoft/msfs-types"],
+    "paths": {
+      "@efb/efb-api": ["C:/MSFS 2024 SDK/Samples/DevmodeProjects/EFB/PackageSources/efb_api/dist/index"],
+      "@microsoft/msfs-sdk": ["node_modules/@microsoft/msfs-sdk"]
+    }
+  },
+  "include": ["src"]
+}

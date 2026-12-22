@@ -1,0 +1,364 @@
+import { TextBox, TTButton } from "@efb/efb-api";
+import {
+  AirportFacility,
+  ComponentProps,
+  DisplayComponent,
+  EventBus,
+  FacilityFrequencyType,
+  FSComponent,
+  Subject,
+  VNode,
+} from "@microsoft/msfs-sdk";
+import { DIAGRAM_HEIGHT, DIAGRAM_SCALE, DIAGRAM_WIDTH, drawDiagram } from "./diagram";
+import { bearing, compassPoint, distanceNm } from "./geo";
+import {
+  Badge,
+  celsiusToFahrenheit,
+  colourState,
+  densityAltitude,
+  flightCategory,
+  MetarData,
+  metersToFeet,
+  parseMetar,
+  relativeHumidity,
+} from "./metar";
+import { loadSettings, saveSettings } from "./settings";
+import { airportIdent, airportName, Position, Sim } from "./sim";
+
+interface XMetarPageProps extends ComponentProps {
+  bus: EventBus;
+}
+
+interface Report {
+  raw: string;
+  metar: MetarData;
+  airport: AirportFacility | null;
+  nearPosition: boolean;
+}
+
+const RUNWAY_FILTERS_FT = [0, 1000, 2000, 3000, 5000];
+const MAX_NEARBY = 10;
+
+const FREQUENCY_GROUPS: [string, FacilityFrequencyType[]][] = [
+  ["ATIS", [FacilityFrequencyType.ATIS, FacilityFrequencyType.AWOS, FacilityFrequencyType.ASOS]],
+  ["Ground", [FacilityFrequencyType.Ground]],
+  ["Tower", [FacilityFrequencyType.Tower]],
+  ["Approach", [FacilityFrequencyType.Approach]],
+];
+
+/** EFB buttons are upper case by default, which would turn hPa into HPA. */
+const asWritten = (text: string): string => text;
+
+function element(tag: string, className: string, text = ""): HTMLElement {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+export class XMetarPage extends DisplayComponent<XMetarPageProps> {
+  private readonly sim = new Sim(this.props.bus);
+  private readonly settings = loadSettings();
+
+  private readonly query = Subject.create("");
+  private readonly status = Subject.create("");
+  private readonly rawMetar = Subject.create("");
+  private readonly title = Subject.create("");
+
+  private readonly tempLabel = Subject.create("");
+  private readonly qnhLabel = Subject.create("");
+  private readonly daLabel = Subject.create("");
+  private readonly runwayLabel = Subject.create("");
+
+  private readonly reportRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly nearbyRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly nearbyListRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly badgesRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly canvasRef = FSComponent.createRef<HTMLCanvasElement>();
+  private readonly valuesRef = FSComponent.createRef<HTMLDivElement>();
+
+  private report: Report | null = null;
+  private rootNode?: VNode;
+  /** Incremented per request, so late answers to an older request are dropped. */
+  private requestId = 0;
+
+  public onAfterRender(node: VNode): void {
+    super.onAfterRender(node);
+    this.rootNode = node;
+    this.updateSettingLabels();
+    this.show("report");
+    drawDiagram(this.canvasRef.instance, null, null);
+    this.refresh();
+  }
+
+  public destroy(): void {
+    this.requestId++;
+    if (this.rootNode) FSComponent.shallowDestroy(this.rootNode);
+    super.destroy();
+  }
+
+  private show(section: "report" | "nearby"): void {
+    this.reportRef.instance.style.display = section === "report" ? "block" : "none";
+    this.nearbyRef.instance.style.display = section === "nearby" ? "block" : "none";
+  }
+
+  /** Runs a request, showing its progress and errors in the status line. */
+  private async run(message: string, action: (isCurrent: () => boolean) => Promise<string>): Promise<void> {
+    const id = ++this.requestId;
+    const isCurrent = (): boolean => id === this.requestId;
+    this.status.set(message);
+    try {
+      const result = await action(isCurrent);
+      if (isCurrent()) this.status.set(result);
+    } catch (e) {
+      console.error("xMETAR:", e);
+      if (isCurrent()) this.status.set(`Error: ${e}`);
+    }
+  }
+
+  /** Repeats the last request, or starts with the current position. */
+  private refresh(): void {
+    const last = window.__xmetarHot && window.__xmetarHot.last;
+    if (last && last.type === "airport") {
+      this.loadAirport(last.ident);
+    } else {
+      this.loadPosition();
+    }
+  }
+
+  private remember(last: NonNullable<Window["__xmetarHot"]>["last"]): void {
+    if (window.__xmetarHot) window.__xmetarHot.last = last;
+  }
+
+  private readonly search = (): void => {
+    const ident = this.query.get().trim().toUpperCase();
+    if (ident.length < 3) {
+      this.status.set("Enter an ICAO code with at least 3 characters.");
+      return;
+    }
+    this.loadAirport(ident);
+  };
+
+  private loadAirport(ident: string): void {
+    this.run(`Loading ${ident} ...`, async (isCurrent) => {
+      const airport = await this.sim.findAirport(ident);
+      if (!airport) return `No airport found for ICAO code ${ident}.`;
+      const raw = await this.sim.metar(airport, ident);
+      if (!raw) return `No METAR available for ${ident}.`;
+      if (isCurrent()) {
+        this.remember({ type: "airport", ident });
+        this.setReport(raw, airport, false);
+      }
+      const station = parseMetar(raw).icao;
+      return station === ident ? "" : `No METAR for ${ident}, using ${station}.`;
+    });
+  }
+
+  private readonly loadPosition = (): void => {
+    this.run("Loading METAR for current position ...", async (isCurrent) => {
+      const pos = this.sim.position();
+      const raw = await this.sim.metar(pos);
+      if (!raw) return "No METAR available for the current position.";
+      const nearest = (await this.sim.nearestAirports(pos, 40))[0] || null;
+      if (isCurrent()) {
+        this.remember({ type: "position" });
+        this.setReport(raw, nearest, true);
+      }
+      return `METAR for current position, using ${parseMetar(raw).icao}.`;
+    });
+  };
+
+  private readonly loadNearby = (): void => {
+    this.run("Searching nearby airports ...", async (isCurrent) => {
+      const pos = this.sim.position();
+      const minFt = this.settings.minRunwayFt;
+      // Search more than are shown, because the runway filter drops some.
+      const airports = (await this.sim.nearestAirports(pos, 200))
+        .filter((a) => a.runways.some((r) => metersToFeet(r.length) >= minFt))
+        .slice(0, MAX_NEARBY);
+      if (isCurrent()) {
+        this.renderNearby(airports, pos);
+        this.show("nearby");
+      }
+      return airports.length ? "" : `No nearby airports with runways of at least ${minFt} ft.`;
+    });
+  };
+
+  private renderNearby(airports: AirportFacility[], pos: Position): void {
+    const list = this.nearbyListRef.instance;
+    list.innerHTML = "";
+    for (const airport of airports) {
+      const ident = airportIdent(airport);
+      const longest = airport.runways.reduce((max, r) => (r.length > max.length ? r : max));
+      const direction = bearing(pos.lat, pos.lon, airport.lat, airport.lon);
+      const distance = distanceNm(pos.lat, pos.lon, airport.lat, airport.lon);
+
+      const row = element("div", "nearby-row");
+      row.appendChild(element("div", "nearby-name", `${ident}  ${airportName(airport)}`));
+      row.appendChild(
+        element(
+          "div",
+          "nearby-info",
+          `${distance.toFixed(1)} NM, ${Math.round(direction)}° ${compassPoint(direction)}, ` +
+            `RWY ${longest.designation}: ${Math.round(metersToFeet(longest.length))} ft`,
+        ),
+      );
+      row.addEventListener("click", () => this.loadAirport(ident));
+      list.appendChild(row);
+    }
+  }
+
+  private setReport(raw: string, airport: AirportFacility | null, nearPosition: boolean): void {
+    this.report = { raw, metar: parseMetar(raw), airport, nearPosition };
+    this.renderReport();
+    this.show("report");
+  }
+
+  private renderReport(): void {
+    if (!this.report) return;
+    const { raw, metar, airport, nearPosition } = this.report;
+    const { celsius, hpa, showDensityAltitude } = this.settings;
+
+    this.rawMetar.set(raw);
+    this.title.set(airport ? `${nearPosition ? "Near " : ""}${airportIdent(airport)}  ${airportName(airport)}` : metar.icao);
+
+    const badges = this.badgesRef.instance;
+    badges.innerHTML = "";
+    [flightCategory(metar), colourState(metar)].forEach((b: Badge) => {
+      const el = element("div", "badge", b.label);
+      el.style.backgroundColor = b.background;
+      el.style.color = b.color;
+      badges.appendChild(el);
+    });
+
+    drawDiagram(this.canvasRef.instance, metar, airport);
+
+    const values: [string, string][] = [];
+    const temp = (c: number): string => (celsius ? `${c}°C` : `${Math.round(celsiusToFahrenheit(c))}°F`);
+    if (metar.time) values.push(["Observed", metar.time]);
+    if (metar.wind) {
+      const w = metar.wind;
+      let wind = w.speed === 0 ? "Calm" : `${w.degrees === null ? "Variable" : `${w.degrees}°`} / ${w.speed} kt`;
+      if (w.gusts) wind += `, gusts ${w.gusts} kt`;
+      if (w.from !== null && w.to !== null) wind += ` (${w.from}°-${w.to}°)`;
+      values.push(["Wind", wind]);
+    }
+    if (metar.visibility) values.push(["Visibility", metar.visibility.text]);
+    if (metar.conditions.length) values.push(["Conditions", metar.conditions.join(" ")]);
+    if (metar.clouds.length) values.push(["Clouds", metar.clouds.map((c) => `${c.code} ${c.height} ft`).join(", ")]);
+    if (metar.tempC !== null) {
+      values.push(["Temp / Dew", metar.dewC === null ? temp(metar.tempC) : `${temp(metar.tempC)} / ${temp(metar.dewC)}`]);
+      if (metar.dewC !== null) values.push(["Humidity", `${relativeHumidity(metar.tempC, metar.dewC)} %`]);
+    }
+    if (metar.qnhHpa !== null && metar.qnhInhg !== null) {
+      values.push(["QNH", hpa ? `${metar.qnhHpa} hPa` : `${metar.qnhInhg.toFixed(2)} inHg`]);
+    }
+    if (airport) {
+      const elevation = metersToFeet(airport.altitude);
+      values.push(["Elevation", `${Math.round(elevation)} ft`]);
+      if (showDensityAltitude && metar.qnhHpa !== null && metar.tempC !== null) {
+        values.push(["Density alt.", `${Math.round(densityAltitude(elevation, metar.qnhHpa, metar.tempC))} ft`]);
+      }
+      for (const [label, types] of FREQUENCY_GROUPS) {
+        const found = airport.frequencies.filter((f) => types.includes(f.type)).map((f) => f.freqMHz.toFixed(3));
+        if (found.length) values.push([label, Array.from(new Set(found)).join(", ")]);
+      }
+    }
+
+    const container = this.valuesRef.instance;
+    container.innerHTML = "";
+    for (const [label, value] of values) {
+      const row = element("div", "value-row");
+      row.appendChild(element("div", "value-label", label));
+      row.appendChild(element("div", "value-text", value));
+      container.appendChild(row);
+    }
+  }
+
+  private updateSettingLabels(): void {
+    this.tempLabel.set(this.settings.celsius ? "°C" : "°F");
+    this.qnhLabel.set(this.settings.hpa ? "hPa" : "inHg");
+    this.daLabel.set(this.settings.showDensityAltitude ? "DA on" : "DA off");
+    this.runwayLabel.set(this.settings.minRunwayFt ? `Runway >= ${this.settings.minRunwayFt} ft` : "All runways");
+  }
+
+  private changeSettings(change: () => void): void {
+    change();
+    saveSettings(this.settings);
+    this.updateSettingLabels();
+    this.renderReport();
+  }
+
+  private readonly nextRunwayFilter = (): void => {
+    const next = (RUNWAY_FILTERS_FT.indexOf(this.settings.minRunwayFt) + 1) % RUNWAY_FILTERS_FT.length;
+    this.changeSettings(() => (this.settings.minRunwayFt = RUNWAY_FILTERS_FT[next]));
+    this.loadNearby();
+  };
+
+  public render(): VNode {
+    return (
+      <div class="xmetar-page">
+        <div class="toolbar">
+          <div class="search-box">
+            <TextBox
+              model={this.query}
+              placeholder="ICAO"
+              showDeleteIcon
+              focusOnClear
+              onValueValidated={this.search}
+            />
+          </div>
+          <TTButton format={asWritten} key="Search" type="primary" callback={this.search} />
+          <TTButton format={asWritten} key="Position" type="secondary" callback={this.loadPosition} />
+          <TTButton format={asWritten} key="Nearby" type="secondary" callback={this.loadNearby} />
+          <TTButton format={asWritten} key="Refresh" type="secondary" callback={(): void => this.refresh()} />
+        </div>
+        <div class="status">{this.status}</div>
+
+        <div class="section" ref={this.reportRef}>
+          <div class="report-header">
+            <div class="report-title">{this.title}</div>
+            <div class="badges" ref={this.badgesRef} />
+          </div>
+          <div class="raw">{this.rawMetar}</div>
+          <canvas
+            ref={this.canvasRef}
+            class="diagram"
+            width={DIAGRAM_WIDTH * DIAGRAM_SCALE}
+            height={DIAGRAM_HEIGHT * DIAGRAM_SCALE}
+          />
+          <div class="values" ref={this.valuesRef} />
+          <div class="settings">
+            <TTButton
+              format={asWritten}
+              key={this.tempLabel}
+              type="secondary"
+              callback={(): void => this.changeSettings(() => (this.settings.celsius = !this.settings.celsius))}
+            />
+            <TTButton
+              format={asWritten}
+              key={this.qnhLabel}
+              type="secondary"
+              callback={(): void => this.changeSettings(() => (this.settings.hpa = !this.settings.hpa))}
+            />
+            <TTButton
+              format={asWritten}
+              key={this.daLabel}
+              type="secondary"
+              callback={(): void =>
+                this.changeSettings(() => (this.settings.showDensityAltitude = !this.settings.showDensityAltitude))
+              }
+            />
+          </div>
+        </div>
+
+        <div class="section" ref={this.nearbyRef}>
+          <div class="settings">
+            <TTButton format={asWritten} key={this.runwayLabel} type="secondary" callback={this.nextRunwayFilter} />
+          </div>
+          <div ref={this.nearbyListRef} />
+        </div>
+      </div>
+    );
+  }
+}
