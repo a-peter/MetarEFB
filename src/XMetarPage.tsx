@@ -49,12 +49,22 @@ const MAX_NEARBY = 10;
 /** More than a scroll bar, so that its appearing and disappearing cannot cause endless redrawing. */
 const DIAGRAM_TOLERANCE_PX = 20;
 
-const FREQUENCY_GROUPS: [TextKey, FacilityFrequencyType[]][] = [
-  ["label.atis", [FacilityFrequencyType.ATIS, FacilityFrequencyType.AWOS, FacilityFrequencyType.ASOS]],
-  ["label.clearance", [FacilityFrequencyType.Clearance]],
-  ["label.ground", [FacilityFrequencyType.Ground]],
-  ["label.tower", [FacilityFrequencyType.Tower]],
-  ["label.approach", [FacilityFrequencyType.Approach]],
+const FREQUENCY_GROUPS: [TextKey, FacilityFrequencyType][] = [
+  ["label.atis", FacilityFrequencyType.ATIS],
+  ["label.awos", FacilityFrequencyType.AWOS],
+  ["label.asos", FacilityFrequencyType.ASOS],
+  ["label.preTaxi", FacilityFrequencyType.CPT],
+  ["label.clearance", FacilityFrequencyType.Clearance],
+  ["label.remoteClearance", FacilityFrequencyType.GCO],
+  ["label.ground", FacilityFrequencyType.Ground],
+  ["label.tower", FacilityFrequencyType.Tower],
+  ["label.ctaf", FacilityFrequencyType.CTAF],
+  ["label.unicom", FacilityFrequencyType.Unicom],
+  ["label.multicom", FacilityFrequencyType.Multicom],
+  ["label.approach", FacilityFrequencyType.Approach],
+  ["label.departure", FacilityFrequencyType.Departure],
+  ["label.center", FacilityFrequencyType.Center],
+  ["label.fss", FacilityFrequencyType.FSS],
 ];
 
 /** EFB buttons are upper case by default, which would turn hPa into HPA. */
@@ -353,8 +363,8 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
         const altitude = densityAltitude(elevation, metar.qnhHpa, metar.tempC);
         values.push([t("label.densityAltitude"), `${Math.round(altitude)} ft`]);
       }
-      for (const [label, types] of FREQUENCY_GROUPS) {
-        const found = airport.frequencies.filter((f) => types.includes(f.type)).map((f) => f.freqMHz.toFixed(3));
+      for (const [label, type] of FREQUENCY_GROUPS) {
+        const found = airport.frequencies.filter((f) => f.type === type).map((f) => f.freqMHz.toFixed(3));
         if (found.length) frequencies.push([t(label), Array.from(new Set(found)).join(", ")]);
       }
     }
