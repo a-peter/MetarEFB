@@ -1,7 +1,7 @@
 {
-  "name": "ape42-efb-xmetar",
-  "version": "1.0.1",
-  "description": "xMETAR as an app for the MSFS 2024 EFB",
+  "name": "ape42-efb-metar",
+  "version": "1.0.2",
+  "description": "METAR app for the MSFS 2024 EFB",
   "private": true,
   "license": "MIT",
   "author": "Ape42_3060",

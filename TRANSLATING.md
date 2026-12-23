@@ -1,4 +1,4 @@
-# Translating xMETAR
+# Translating the METAR app
 
 The app uses the language of the simulator if there is a translation, otherwise English. The user can also choose English.
 

@@ -3,9 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const PACKAGE_NAME = "ape42-efb-xmetar";
+export const PACKAGE_NAME = "ape42-efb-metar";
 export const PACKAGE_DIR = path.join(ROOT, "dist", PACKAGE_NAME);
-export const APP_DIR = path.join(PACKAGE_DIR, "html_ui", "efb_ui", "efb_apps", "XMetarApp");
+export const APP_DIR = path.join(PACKAGE_DIR, "html_ui", "efb_ui", "efb_apps", "Ape42MetarApp");
 
 /** The EFB already provides the MSFS SDK library as the global "msfssdk", so it is not bundled. */
 const msfsSdkGlobal = {
@@ -18,8 +18,8 @@ const msfsSdkGlobal = {
 
 export const esbuildOptions = {
   absWorkingDir: ROOT,
-  entryPoints: ["src/XMetarApp.tsx"],
-  outfile: path.join(APP_DIR, "XMetarApp.js"),
+  entryPoints: ["src/MetarApp.tsx"],
+  outfile: path.join(APP_DIR, "Ape42MetarApp.js"),
   bundle: true,
   format: "iife",
   target: "es2017",
@@ -64,7 +64,7 @@ export async function writePackage() {
   const manifest = {
     dependencies: [],
     content_type: "MISC",
-    title: "xMETAR EFB App",
+    title: "METAR EFB App",
     manufacturer: "",
     creator: "Ape42_3060",
     package_version: version,

@@ -4,7 +4,7 @@ declare module "*.css" {
 }
 
 /** Shared between successive versions of the bundle, so a new build can replace the page in place. */
-interface XMetarHot {
+interface MetarHot {
   build: string;
   createPage: (bus: import("@microsoft/msfs-sdk").EventBus) => import("@microsoft/msfs-sdk").VNode;
   slots: Set<{ refresh(): void }>;
@@ -13,5 +13,5 @@ interface XMetarHot {
 }
 
 interface Window {
-  __xmetarHot?: XMetarHot;
+  __ape42MetarHot?: MetarHot;
 }

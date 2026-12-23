@@ -14,7 +14,7 @@ export interface Settings {
   english: boolean;
 }
 
-const KEY = "ape42-xmetar-settings";
+const KEY = "ape42-metar-settings";
 const DEFAULTS: Settings = {
   celsius: true,
   hpa: true,
@@ -30,7 +30,7 @@ export function loadSettings(): Settings {
     const stored = DataStore.get<string>(KEY);
     return { ...DEFAULTS, ...(stored ? JSON.parse(stored) : {}) };
   } catch (e) {
-    console.error("xMETAR: could not read settings", e);
+    console.error("METAR: could not read settings", e);
     return { ...DEFAULTS };
   }
 }

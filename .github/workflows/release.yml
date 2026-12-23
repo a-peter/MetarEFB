@@ -43,20 +43,20 @@ jobs:
       - name: Zip package
         run: |
           cd dist
-          zip -r "../ape42-efb-xmetar-${{ steps.version.outputs.VERSION }}.zip" ape42-efb-xmetar/
+          zip -r "../ape42-efb-metar-${{ steps.version.outputs.VERSION }}.zip" ape42-efb-metar/
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2.6.1
         with:
-          name: "xMETAR EFB ${{ steps.version.outputs.VERSION }}"
+          name: "METAR EFB ${{ steps.version.outputs.VERSION }}"
           body: |
             ## Installation
 
-            1. Download `ape42-efb-xmetar-${{ steps.version.outputs.VERSION }}.zip` below (not "Source code").
-            2. Unzip it into the `Community` folder of MSFS 2024. The result is `Community\ape42-efb-xmetar\manifest.json`.
-            3. Restart the simulator. xMETAR appears among the apps of the EFB.
+            1. Download `ape42-efb-metar-${{ steps.version.outputs.VERSION }}.zip` below (not "Source code").
+            2. Unzip it into the `Community` folder of MSFS 2024. The result is `Community\ape42-efb-metar\manifest.json`.
+            3. Restart the simulator. METAR appears among the apps of the EFB.
 
-            To update, delete the old `ape42-efb-xmetar` folder first.
+            To update, delete the folder of the old version first. Up to version 1.0.1, it had a different name.
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: "ape42-efb-xmetar-${{ steps.version.outputs.VERSION }}.zip"
+          files: "ape42-efb-metar-${{ steps.version.outputs.VERSION }}.zip"

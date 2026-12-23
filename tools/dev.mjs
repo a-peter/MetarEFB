@@ -13,7 +13,7 @@ const PORT = 8127;
 const DEBUGGER = "127.0.0.1:19999";
 
 const FILES = {
-  "/XMetarApp.js": "text/javascript; charset=utf-8",
+  "/Ape42MetarApp.js": "text/javascript; charset=utf-8",
   "/Assets/app-icon.svg": "image/svg+xml",
 };
 
@@ -91,13 +91,13 @@ async function injectIntoPage(id) {
     const build = Date.now().toString(36);
     await evaluate(`(function () {
       var script = document.createElement("script");
-      script.src = "http://127.0.0.1:${PORT}/XMetarApp.js?t=${build}";
+      script.src = "http://127.0.0.1:${PORT}/Ape42MetarApp.js?t=${build}";
       script.onload = script.onerror = function () { script.remove(); };
       document.head.appendChild(script);
     })()`);
     for (let i = 0; i < 20; i++) {
       await sleep(250);
-      if ((await evaluate(`window.__xmetarHot && window.__xmetarHot.build`)) === build) return;
+      if ((await evaluate(`window.__ape42MetarHot && window.__ape42MetarHot.build`)) === build) return;
     }
     throw new Error("the script failed, see the console in the Coherent GT Debugger");
   });

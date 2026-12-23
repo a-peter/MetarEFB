@@ -1,0 +1,9 @@
+METAR APP FOR THE MSFS 2024 EFB - VERSION 1.0.2
+Changes since version 1.0.1
+
+CHANGED
+- The app has a new name: METAR
+
+IMPORTANT WHEN UPDATING
+- The folder of the app has a new name, too. Delete the folder of the old version from your Community folder, or the app appears twice.
+- The settings of the app are back to their defaults.

@@ -1,6 +1,6 @@
-xMETAR FOR THE MSFS 2024 EFB
+METAR APP FOR THE MSFS 2024 EFB
 
-xMETAR is an app for the default tablet (EFB) of Microsoft Flight Simulator 2024. It turns the METAR of an airport into a picture you understand at a glance: where the wind comes from, how the runways lie and how high the clouds are. You need no knowledge of METAR codes, because the app also explains the report in plain text.
+This app for the default tablet (EFB) of Microsoft Flight Simulator 2024 turns the METAR of an airport into a picture you understand at a glance: where the wind comes from, how the runways lie and how high the clouds are. You need no knowledge of METAR codes, because the app also explains the report in plain text.
 
 All data comes from the simulator. The app uses no internet service and needs no account and no other program.
 
@@ -35,14 +35,14 @@ Made for daily use
 
 INSTALLATION
 
-1. Unzip the download into the Community folder of MSFS 2024, so that you get Community\ape42-efb-xmetar\manifest.json.
+1. Unzip the download into the Community folder of MSFS 2024, so that you get Community\ape42-efb-metar\manifest.json.
    Steam: %APPDATA%\Microsoft Flight Simulator 2024\Packages\Community
    Microsoft Store: %LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\Packages\Community
    If you chose another place for the packages, the line "InstalledPackagesPath" at the end of UserCfg.opt names it.
 2. Restart the simulator.
-3. Open the tablet. xMETAR appears among the apps.
+3. Open the tablet. METAR appears among the apps.
 
-To update, delete the old folder first. To remove the app, delete the folder.
+To update, delete the folder of the old version first. Up to version 1.0.1, it had a different name, so it is not replaced automatically. To remove the app, delete the folder.
 
 
 GOOD TO KNOW
@@ -50,12 +50,12 @@ GOOD TO KNOW
 - The app is for the default EFB of MSFS 2024. It does not work in MSFS 2020.
 - For simulator use only, not for real-world flight planning.
 - The translations have not been checked by native speakers in every language. Corrections are welcome.
-- There is also a version of xMETAR for Flow Pro by //42 (Parallel 42).
+- The same functions are available as a widget for Flow Pro by //42 (Parallel 42), named Metar2.
 
 
 SOURCE CODE AND FEEDBACK
 
-xMETAR is free and open source (MIT license):
+The app is free and open source (MIT license):
 https://github.com/a-peter/xMetarEFB
 
 METAR parsing is adapted from metar-parser by Frank Boës (MIT license).

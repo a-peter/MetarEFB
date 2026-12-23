@@ -1,4 +1,4 @@
-// METAR parsing, adapted from the xMETAR Flow widget, which in turn is based on
+// METAR parsing, adapted from the Flow widget Metar2, which in turn is based on
 // https://github.com/fboes/metar-parser Copyright (c) 2019 Frank Boës (MIT)
 
 export interface Wind {

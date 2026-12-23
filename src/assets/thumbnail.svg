@@ -18,7 +18,7 @@
     <path d="M50 12v9M50 79v9M12 50h9M79 50h9"/>
     <path d="M66 28 36 68M36 68l2-15M36 68l14-6" stroke="#4ade80" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="81" y="66" font-size="40" font-weight="700" fill="#fff">xMETAR</text>
+  <text x="81" y="66" font-size="40" font-weight="700" fill="#fff">METAR</text>
   <text x="22" y="110" font-size="17" font-weight="600" fill="#ffc861">Weather on your EFB tablet</text>
   <text x="22" y="133" font-size="14" fill="#d5dbe6">Wind, runways and clouds</text>
 

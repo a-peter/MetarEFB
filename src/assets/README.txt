@@ -1,13 +1,13 @@
-xMETAR for the EFB of Microsoft Flight Simulator 2024
+METAR for the EFB of Microsoft Flight Simulator 2024
 by Ape42_3060
 
 INSTALLATION
-1. Put the folder "ape42-efb-xmetar" (it contains this file) into the Community folder of MSFS 2024:
+1. Put the folder "ape42-efb-metar" (it contains this file) into the Community folder of MSFS 2024:
      Steam:            %APPDATA%\Microsoft Flight Simulator 2024\Packages\Community
      Microsoft Store:  %LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\Packages\Community
    If you chose another place for the packages, the line "InstalledPackagesPath" at the end of
    UserCfg.opt names it.
-2. Restart the simulator. xMETAR appears among the apps of the EFB.
+2. Restart the simulator. METAR appears among the apps of the EFB.
 
 UPDATE: delete the old folder, then install the new version.
 REMOVE: delete the folder.

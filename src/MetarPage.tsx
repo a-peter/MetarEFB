@@ -30,7 +30,7 @@ import { loadSettings, saveSettings } from "./settings";
 import { airportIdent, airportName, Position, Sim } from "./sim";
 import { WeatherPresetWatcher } from "./weather";
 
-interface XMetarPageProps extends ComponentProps {
+interface MetarPageProps extends ComponentProps {
   bus: EventBus;
 }
 
@@ -87,7 +87,7 @@ function fillTable(container: HTMLElement, rows: [string, string][]): void {
   }
 }
 
-export class XMetarPage extends DisplayComponent<XMetarPageProps> {
+export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly sim = new Sim(this.props.bus);
   private readonly settings = loadSettings();
   private readonly simLanguage = simLanguage();
@@ -127,7 +127,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   /** Incremented per request, so late answers to an older request are dropped. */
   private requestId = 0;
 
-  constructor(props: XMetarPageProps) {
+  constructor(props: MetarPageProps) {
     super(props);
     setLanguage(this.settings.english ? "en" : this.simLanguage);
   }
@@ -180,7 +180,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
 
   /** Replaces this page by a new one, which reads the settings and the language again. */
   private rebuild(): void {
-    if (window.__xmetarHot) window.__xmetarHot.slots.forEach((slot) => slot.refresh());
+    if (window.__ape42MetarHot) window.__ape42MetarHot.slots.forEach((slot) => slot.refresh());
   }
 
   private selectLanguage(english: boolean): void {
@@ -221,14 +221,14 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
       const result = await action(isCurrent);
       if (isCurrent()) this.status.set(result);
     } catch (e) {
-      console.error("xMETAR:", e);
+      console.error("METAR:", e);
       if (isCurrent()) this.status.set(t("status.error", { message: String(e) }));
     }
   }
 
   /** Repeats the last request, or starts with the current position. */
   private refresh(): void {
-    const last = window.__xmetarHot && window.__xmetarHot.last;
+    const last = window.__ape42MetarHot && window.__ape42MetarHot.last;
     if (last && last.type === "airport") {
       this.loadAirport(last.ident);
     } else {
@@ -236,8 +236,8 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     }
   }
 
-  private remember(last: NonNullable<Window["__xmetarHot"]>["last"]): void {
-    if (window.__xmetarHot) window.__xmetarHot.last = last;
+  private remember(last: NonNullable<Window["__ape42MetarHot"]>["last"]): void {
+    if (window.__ape42MetarHot) window.__ape42MetarHot.last = last;
   }
 
   private readonly search = (): void => {
@@ -445,7 +445,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
 
   public render(): VNode {
     return (
-      <div class="xmetar-page">
+      <div class="ape42-metar-page">
         <div class="top">
           <div class="toolbar">
             <div class="search-box">

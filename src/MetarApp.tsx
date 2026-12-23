@@ -1,18 +1,18 @@
 import { App, AppView, AppViewProps, Efb, RequiredProps, TVNode } from "@efb/efb-api";
 import { DisplayComponent, EventBus, FSComponent, VNode } from "@microsoft/msfs-sdk";
 import css from "./style.css";
-import { XMetarPage } from "./XMetarPage";
+import { MetarPage } from "./MetarPage";
 
 // Where this script was loaded from: the installed package (coui://...) or the dev server (http://...).
 const SCRIPT_URL = (document.currentScript as HTMLScriptElement | null)?.src || "";
-const BASE_URL = SCRIPT_URL.replace(/\/[^/]*$/, "") || "coui://html_ui/efb_ui/efb_apps/XMetarApp";
+const BASE_URL = SCRIPT_URL.replace(/\/[^/]*$/, "") || "coui://html_ui/efb_ui/efb_apps/Ape42MetarApp";
 const BUILD = (SCRIPT_URL.match(/[?&]t=(\w+)/) || [])[1] || "unknown";
 
 /**
  * The part of the app the EFB holds on to. It only contains an empty slot; the actual page is put into it
  * and can be replaced at runtime. Changes to this file therefore need a reload of the EFB, all others do not.
  */
-class XMetarAppView extends AppView<RequiredProps<AppViewProps, "bus">> {
+class MetarAppView extends AppView<RequiredProps<AppViewProps, "bus">> {
   private readonly slotRef = FSComponent.createRef<HTMLDivElement>();
   private page?: VNode;
 
@@ -26,13 +26,13 @@ class XMetarAppView extends AppView<RequiredProps<AppViewProps, "bus">> {
 
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
-    window.__xmetarHot?.slots.add(this);
+    window.__ape42MetarHot?.slots.add(this);
     this.refresh();
   }
 
   public refresh(): void {
     this.removePage();
-    this.page = window.__xmetarHot?.createPage(this.bus);
+    this.page = window.__ape42MetarHot?.createPage(this.bus);
     if (this.page) FSComponent.render(this.page, this.slotRef.instance);
   }
 
@@ -43,57 +43,57 @@ class XMetarAppView extends AppView<RequiredProps<AppViewProps, "bus">> {
   }
 
   public destroy(): void {
-    window.__xmetarHot?.slots.delete(this);
+    window.__ape42MetarHot?.slots.delete(this);
     this.removePage();
     super.destroy();
   }
 
   public render(): VNode {
     return (
-      <div class="xmetar-app">
-        <div class="xmetar-slot" ref={this.slotRef} />
+      <div class="ape42-metar-app">
+        <div class="ape42-metar-slot" ref={this.slotRef} />
       </div>
     );
   }
 }
 
-class XMetarApp extends App {
+class MetarApp extends App {
   public get name(): string {
-    return "xMETAR";
+    return "METAR";
   }
 
   public get internalName(): string {
-    return "XMetarApp";
+    return "Ape42MetarApp";
   }
 
   public get icon(): string {
     return `${BASE_URL}/Assets/app-icon.svg`;
   }
 
-  public render(): TVNode<XMetarAppView> {
-    return <XMetarAppView bus={this.bus} />;
+  public render(): TVNode<MetarAppView> {
+    return <MetarAppView bus={this.bus} />;
   }
 }
 
 function applyStyle(): void {
-  let style = document.getElementById("xmetar-style");
+  let style = document.getElementById("ape42-metar-style");
   if (!style) {
     style = document.createElement("style");
-    style.id = "xmetar-style";
+    style.id = "ape42-metar-style";
     document.head.appendChild(style);
   }
   style.textContent = css;
 }
 
-const createPage = (bus: EventBus): VNode => <XMetarPage bus={bus} />;
+const createPage = (bus: EventBus): VNode => <MetarPage bus={bus} />;
 
 applyStyle();
-if (window.__xmetarHot) {
+if (window.__ape42MetarHot) {
   // Already registered: this is a newer build, so only swap the page.
-  window.__xmetarHot.build = BUILD;
-  window.__xmetarHot.createPage = createPage;
-  window.__xmetarHot.slots.forEach((slot) => slot.refresh());
+  window.__ape42MetarHot.build = BUILD;
+  window.__ape42MetarHot.createPage = createPage;
+  window.__ape42MetarHot.slots.forEach((slot) => slot.refresh());
 } else {
-  Efb.use(XMetarApp);
-  window.__xmetarHot = { build: BUILD, createPage, slots: new Set() };
+  Efb.use(MetarApp);
+  window.__ape42MetarHot = { build: BUILD, createPage, slots: new Set() };
 }

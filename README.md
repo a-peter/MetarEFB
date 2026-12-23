@@ -1,17 +1,17 @@
-# xMETAR for the MSFS 2024 EFB
+# METAR for the MSFS 2024 EFB
 
-The xMETAR Flow Pro widget as an app for the default tablet (EFB) of Microsoft Flight Simulator 2024. It shows the METAR of an
+The Metar2 Flow Pro widget as an app for the default tablet (EFB) of Microsoft Flight Simulator 2024. It shows the METAR of an
 airport, of the current position or of a nearby airport, with wind, runways, clouds and derived values.
 All data comes from the simulator; no internet service is used.
 
 ## Installation
 
-1. Download `ape42-efb-xmetar-<version>.zip` from the [releases](https://github.com/a-peter/xMetarEFB/releases) (not "Source code").
-2. Unzip it into the `Community` folder of MSFS 2024, so that `Community\ape42-efb-xmetar\manifest.json` exists:
+1. Download `ape42-efb-metar-<version>.zip` from the [releases](https://github.com/a-peter/xMetarEFB/releases) (not "Source code").
+2. Unzip it into the `Community` folder of MSFS 2024, so that `Community\ape42-efb-metar\manifest.json` exists:
    - Steam: `%APPDATA%\Microsoft Flight Simulator 2024\Packages\Community`
    - Microsoft Store: `%LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\Packages\Community`
    - If the packages are elsewhere, `InstalledPackagesPath` at the end of `UserCfg.opt` names the folder.
-3. Restart the simulator. xMETAR appears among the apps of the EFB.
+3. Restart the simulator. METAR appears among the apps of the EFB.
 
 To update, delete the old folder first. To remove the app, delete the folder.
 
@@ -26,12 +26,12 @@ Run `npm install` once.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run build` | Type check and write the package to `dist/ape42-efb-xmetar` |
+| `npm run build` | Type check and write the package to `dist/ape42-efb-metar` |
 | `npm run dev` | Watch `src/` and push every change into the EFB of the running simulator |
 | `npm run check` | Type check only (`dev` does not check types) |
 | `npm test` | Check the METAR parser, the runway map and the translations |
 
-To use a local build, copy or link `dist/ape42-efb-xmetar` into the `Community` folder and restart the simulator.
+To use a local build, copy or link `dist/ape42-efb-metar` into the `Community` folder and restart the simulator.
 
 ## Release
 
@@ -45,15 +45,15 @@ GitHub then tests and builds the package and publishes it as a release (`.github
 `npm run dev` serves the app on `127.0.0.1:8127` and tells the EFB through the Coherent debugger port (19999) to load it.
 This also works if the package is not installed. The page is replaced in place and repeats its last request.
 
-- Changes to `src/XMetarApp.tsx` (name, icon, app shell) need a reload of the EFB page or a restart of the simulator.
+- Changes to `src/MetarApp.tsx` (name, icon, app shell) need a reload of the EFB page or a restart of the simulator.
 - Errors and `console.log` output appear in `C:\MSFS 2024 SDK\Tools\CoherentGT Debugger`, page "Electronic Flight Bag".
 
 ## Source files
 
 | File | Content |
 | --- | --- |
-| `src/XMetarApp.tsx` | Registration in the EFB, hot swap |
-| `src/XMetarPage.tsx` | User interface |
+| `src/MetarApp.tsx` | Registration in the EFB, hot swap |
+| `src/MetarPage.tsx` | User interface |
 | `src/diagram.ts` | Canvas: runway map, wind, clouds |
 | `src/runways.ts` | Positions of runways and labels on the map |
 | `src/metar.ts` | METAR parser and calculations |
