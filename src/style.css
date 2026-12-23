@@ -253,8 +253,8 @@
   color: #9aa5b8;
 }
 
-/* Landscape: diagram and frequencies on the left, values and settings on the right. The floats keep
-   the order of the portrait layout in the document. */
+/* Landscape: the diagram uses the full width. Below it are values and settings on the left and the
+   frequencies on the right. The floats keep the order of the portrait layout in the document. */
 @media (orientation: landscape) {
   .xmetar-page .top {
     display: flex;
@@ -264,7 +264,11 @@
   }
 
   .xmetar-page .toolbar {
-    flex: 0 0 55%;
+    flex: 0 0 68%;
+  }
+
+  .xmetar-page .toolbar button {
+    white-space: nowrap;
   }
 
   .xmetar-page .status {
@@ -278,17 +282,14 @@
     clear: both;
   }
 
-  .xmetar-page .diagram,
-  .xmetar-page .frequencies {
+  .xmetar-page .values {
     float: left;
-    clear: left;
-    width: 47%;
+    width: 49%;
   }
 
-  .xmetar-page .values {
+  .xmetar-page .frequencies {
     float: right;
-    width: 51%;
-    margin-top: 0;
+    width: 49%;
   }
 
   .xmetar-page .value-row {
@@ -296,9 +297,24 @@
   }
 
   .xmetar-page .report .settings {
-    float: right;
-    clear: right;
+    float: left;
+    clear: left;
+    flex-wrap: wrap;
     width: 49%;
+  }
+
+  /* Leaves room for the version only, so the buttons get their own line */
+  .xmetar-page .report .languages {
+    flex: 1 0 80%;
+  }
+
+  .xmetar-page .report .settings .radio,
+  .xmetar-page .report .settings button {
+    white-space: nowrap;
+  }
+
+  .xmetar-page .report .settings button {
+    margin-bottom: 0.4em;
   }
 
   .xmetar-page .nearby-list {

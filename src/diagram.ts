@@ -6,6 +6,8 @@ import { findFreePlace, layoutRunways, RUNWAY_LABEL_SIZE, RunwayStrip, SURFACE_C
 
 /** Logical drawing size, scaled to the available width. */
 const DIAGRAM_WIDTH = 500;
+/** In landscape, the additional width goes to the clouds. The whole diagram still fits on the screen. */
+const DIAGRAM_WIDTH_LANDSCAPE = 640;
 const DIAGRAM_HEIGHT = 260;
 /** Edge length of the runway map. */
 const MAP_SIZE = 240;
@@ -345,8 +347,9 @@ export function drawDiagram(
 
   // Coherent GT ignores a CSS size when it paints a canvas, so the bitmap needs exactly the displayed size.
   // Setting the size also clears the canvas.
-  const scale = displayWidth / DIAGRAM_WIDTH;
-  canvas.width = Math.floor(DIAGRAM_WIDTH * scale);
+  const width = window.innerWidth > window.innerHeight ? DIAGRAM_WIDTH_LANDSCAPE : DIAGRAM_WIDTH;
+  const scale = displayWidth / width;
+  canvas.width = Math.floor(displayWidth);
   canvas.height = Math.floor(DIAGRAM_HEIGHT * scale);
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
@@ -365,7 +368,7 @@ export function drawDiagram(
       const place = findFreePlace(strips, MAP_SIZE, WIND_WIDTH, WIND_HEIGHT);
       drawWind(ctx, left + place.x, top + place.y, metar.wind);
     }
-    drawClouds(ctx, 288, 240, 150, 215, metar);
+    drawClouds(ctx, 288, 240, width - 350, 215, metar);
   }
   forceRepaint(canvas);
 }
