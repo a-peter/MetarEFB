@@ -1,7 +1,7 @@
 # Ideas
 
-Possible next steps, none of them started. The Flow widget [Metar2](https://github.com/a-peter/xMetar) and the EFB app
-[METAR](https://github.com/a-peter/xMetarEFB) share most functions, so both files list the same ideas for both.
+Possible next steps, none of them started. The Flow widget [Metar2](https://github.com/a-peter/Metar2) and the EFB app
+[METAR](https://github.com/a-peter/MetarEFB) share most functions, so both files list the same ideas for both.
 
 ## New functions
 

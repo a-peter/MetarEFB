@@ -56,6 +56,6 @@ GOOD TO KNOW
 SOURCE CODE AND FEEDBACK
 
 The app is free and open source (MIT license):
-https://github.com/a-peter/xMetarEFB
+https://github.com/a-peter/MetarEFB
 
 METAR parsing is adapted from metar-parser by Frank Boës (MIT license).

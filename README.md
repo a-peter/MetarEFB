@@ -6,7 +6,7 @@ All data comes from the simulator; no internet service is used.
 
 ## Installation
 
-1. Download `ape42-efb-metar-<version>.zip` from the [releases](https://github.com/a-peter/xMetarEFB/releases) (not "Source code").
+1. Download `ape42-efb-metar-<version>.zip` from the [releases](https://github.com/a-peter/MetarEFB/releases) (not "Source code").
 2. Unzip it into the `Community` folder of MSFS 2024, so that `Community\ape42-efb-metar\manifest.json` exists:
    - Steam: `%APPDATA%\Microsoft Flight Simulator 2024\Packages\Community`
    - Microsoft Store: `%LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\Packages\Community`
