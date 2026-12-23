@@ -39,6 +39,7 @@
   "label.elevation": "Platzhöhe",
   "label.densityAltitude": "Dichtehöhe",
   "label.atis": "ATIS",
+  "label.clearance": "Clearance",
   "label.ground": "Ground",
   "label.tower": "Tower",
   "label.approach": "Approach",

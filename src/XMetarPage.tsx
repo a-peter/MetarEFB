@@ -51,6 +51,7 @@ const DIAGRAM_TOLERANCE_PX = 20;
 
 const FREQUENCY_GROUPS: [TextKey, FacilityFrequencyType[]][] = [
   ["label.atis", [FacilityFrequencyType.ATIS, FacilityFrequencyType.AWOS, FacilityFrequencyType.ASOS]],
+  ["label.clearance", [FacilityFrequencyType.Clearance]],
   ["label.ground", [FacilityFrequencyType.Ground]],
   ["label.tower", [FacilityFrequencyType.Tower]],
   ["label.approach", [FacilityFrequencyType.Approach]],
