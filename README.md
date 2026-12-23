@@ -66,4 +66,9 @@ This also works if the package is not installed. The page is replaced in place a
 | `tools/` | Build, live update, tests |
 | `vendor/` | EFB API from the MSFS SDK |
 
-METAR parsing is adapted from [metar-parser](https://github.com/fboes/metar-parser), Copyright (c) 2019 Frank Boës (MIT).
+Possible improvements are listed in [IDEAS.md](IDEAS.md).
+
+## License
+
+[MIT](LICENSE.md). METAR parsing is adapted from [metar-parser](https://github.com/fboes/metar-parser), Copyright (c) 2019
+Frank Boës, and `vendor/` contains the EFB API by Asobo Studio. Both are published under the same license.
