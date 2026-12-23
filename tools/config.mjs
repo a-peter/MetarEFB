@@ -37,10 +37,11 @@ async function listFiles(dir) {
   return entries.filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name));
 }
 
-/** Adds everything besides the script: icon, manifest.json and layout.json. */
+/** Adds everything besides the script: icon, README.txt, manifest.json and layout.json. */
 export async function writePackage() {
   await mkdir(path.join(APP_DIR, "Assets"), { recursive: true });
   await copyFile(path.join(ROOT, "src/assets/app-icon.svg"), path.join(APP_DIR, "Assets/app-icon.svg"));
+  await copyFile(path.join(ROOT, "src/assets/README.txt"), path.join(PACKAGE_DIR, "README.txt"));
 
   const { version } = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
   const content = [];

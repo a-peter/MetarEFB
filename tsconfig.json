@@ -15,7 +15,7 @@
     "baseUrl": ".",
     "types": ["@microsoft/msfs-types"],
     "paths": {
-      "@efb/efb-api": ["C:/MSFS 2024 SDK/Samples/DevmodeProjects/EFB/PackageSources/efb_api/dist/index"],
+      "@efb/efb-api": ["vendor/efb-api/dist/index"],
       "@microsoft/msfs-sdk": ["node_modules/@microsoft/msfs-sdk"]
     }
   },

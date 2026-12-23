@@ -4,10 +4,21 @@ The xMETAR Flow Pro widget as an app for the default tablet (EFB) of Microsoft F
 airport, of the current position or of a nearby airport, with wind, runways, clouds and derived values.
 All data comes from the simulator; no internet service is used.
 
-## Requirements
+## Installation
+
+1. Download `ape42-efb-xmetar-<version>.zip` from the [releases](https://github.com/a-peter/xMetarEFB/releases) (not "Source code").
+2. Unzip it into the `Community` folder of MSFS 2024, so that `Community\ape42-efb-xmetar\manifest.json` exists:
+   - Steam: `%APPDATA%\Microsoft Flight Simulator 2024\Packages\Community`
+   - Microsoft Store: `%LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\Packages\Community`
+   - If the packages are elsewhere, `InstalledPackagesPath` at the end of `UserCfg.opt` names the folder.
+3. Restart the simulator. xMETAR appears among the apps of the EFB.
+
+To update, delete the old folder first. To remove the app, delete the folder.
+
+## Requirements for development
 
 - Node.js 22 or newer
-- MSFS 2024 SDK including the samples in `C:\MSFS 2024 SDK` (another path: change it in `tsconfig.json`)
+- The MSFS 2024 SDK is only needed for its debugger, see [Live development](#live-development)
 
 Run `npm install` once.
 
@@ -20,9 +31,14 @@ Run `npm install` once.
 | `npm run check` | Type check only (`dev` does not check types) |
 | `npm test` | Check the METAR parser, the runway map and the translations |
 
-## Installation
+To use a local build, copy or link `dist/ape42-efb-xmetar` into the `Community` folder and restart the simulator.
 
-Copy or link `dist/ape42-efb-xmetar` into the `Community` folder and restart the simulator.
+## Release
+
+1. Set the version: `npm version 1.2.3 --no-git-tag-version`, then commit and push.
+2. Push a tag with the same version: `git tag v1.2.3` and `git push origin v1.2.3`.
+
+GitHub then tests and builds the package and publishes it as a release (`.github/workflows/release.yml`).
 
 ## Live development
 
@@ -48,5 +64,6 @@ This also works if the package is not installed. The page is replaced in place a
 | `src/settings.ts` | Persistent settings |
 | `src/style.css` | Styles |
 | `tools/` | Build, live update, tests |
+| `vendor/` | EFB API from the MSFS SDK |
 
 METAR parsing is adapted from [metar-parser](https://github.com/fboes/metar-parser), Copyright (c) 2019 Frank Boës (MIT).
