@@ -1,0 +1,61 @@
+xMETAR FOR THE MSFS 2024 EFB
+
+xMETAR is an app for the default tablet (EFB) of Microsoft Flight Simulator 2024. It turns the METAR of an airport into a picture you understand at a glance: where the wind comes from, how the runways lie and how high the clouds are. You need no knowledge of METAR codes, because the app also explains the report in plain text.
+
+All data comes from the simulator. The app uses no internet service and needs no account and no other program.
+
+
+FEATURES
+
+Weather at a glance
+- True-to-scale map of the runways with their real position, direction and length, coloured by surface
+- Wind arrow on the map with speed, gusts and variable directions
+- Cloud diagram up to 5000 ft with realistic clouds, including towering cumulus (TCU) and cumulonimbus (CB)
+- Flight category (VFR, MVFR, IFR, LIFR) and military colour state
+
+The METAR in plain text
+- Explanation of weather, clouds, trend (such as TEMPO and BECMG) and the remarks of US reports
+- Table with wind, visibility, clouds, temperature, dew point, humidity, QNH, elevation and density altitude
+
+Airports
+- Search by ICAO code
+- Weather at your current position
+- List of the 10 nearest airports with distance, direction and longest runway, with a filter for the runway length
+- Radio frequencies of the airport, such as ATIS, ground, tower and approach
+- If an airport has no METAR of its own, the app uses the nearest station and tells you which one
+
+Made for daily use
+- Portrait and landscape layout for the tablet
+- Buttons for °C/°F, hPa/inHg and density altitude
+- Sections fold and unfold, and the app remembers your settings
+- Notice when a weather preset is active, because the METAR then still shows the real weather
+- 17 languages: follows the language of the simulator, or stays in English if you prefer
+- Important information is never shown by colour alone
+
+
+INSTALLATION
+
+1. Unzip the download into the Community folder of MSFS 2024, so that you get Community\ape42-efb-xmetar\manifest.json.
+   Steam: %APPDATA%\Microsoft Flight Simulator 2024\Packages\Community
+   Microsoft Store: %LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\Packages\Community
+   If you chose another place for the packages, the line "InstalledPackagesPath" at the end of UserCfg.opt names it.
+2. Restart the simulator.
+3. Open the tablet. xMETAR appears among the apps.
+
+To update, delete the old folder first. To remove the app, delete the folder.
+
+
+GOOD TO KNOW
+
+- The app is for the default EFB of MSFS 2024. It does not work in MSFS 2020.
+- For simulator use only, not for real-world flight planning.
+- The translations have not been checked by native speakers in every language. Corrections are welcome.
+- There is also a version of xMETAR for Flow Pro by //42 (Parallel 42).
+
+
+SOURCE CODE AND FEEDBACK
+
+xMETAR is free and open source (MIT license):
+https://github.com/a-peter/xMetarEFB
+
+METAR parsing is adapted from metar-parser by Frank Boës (MIT license).
