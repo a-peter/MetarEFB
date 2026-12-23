@@ -14,6 +14,8 @@ const WIND_HEIGHT = 72;
 
 /** Fonts of the EFB. The generic "sans-serif" has no umlauts there; the last ones are for Asian languages. */
 const FONT = "Roboto-Bold, Meiryobui, NotoSansSC, Malgun, Arial";
+/** The Japanese font (Meiryobui) has only some of the Chinese characters, so for Chinese its own font comes first. */
+const FONT_CHINESE = "Roboto-Bold, NotoSansSC, Meiryobui, Malgun, Arial";
 const MAX_CLOUD_FT = 5000;
 /** Where clouds without a reported height are drawn, marked with "?". */
 const UNKNOWN_BASE_FT = 2000;
@@ -24,7 +26,7 @@ type Ctx = CanvasRenderingContext2D;
 const rad = (deg: number): number => ((deg - 90) * Math.PI) / 180;
 
 function text(ctx: Ctx, value: string, x: number, y: number, size: number, color = "#fff", align: CanvasTextAlign = "center"): void {
-  ctx.font = `${size}px ${FONT}`;
+  ctx.font = `${size}px ${document.documentElement.lang === "zh-CN" ? FONT_CHINESE : FONT}`;
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.textBaseline = "middle";

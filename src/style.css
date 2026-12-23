@@ -313,3 +313,13 @@
     width: 49.4%;
   }
 }
+
+/* The Japanese font of the EFB has only some of the Chinese characters: use the Chinese font first, or bold and regular ones mix. */
+[lang="zh-CN"] .xmetar-page {
+  font-family: Roboto-Light, NotoSansSC, Meiryobui, Malgun, Arial;
+}
+
+[lang="zh-CN"] .xmetar-page .button,
+[lang="zh-CN"] .xmetar-page .bold-text {
+  font-family: Roboto-Bold, NotoSansSC, Meiryobui, Malgun, Arial;
+}
