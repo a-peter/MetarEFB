@@ -2,7 +2,7 @@
 import { AirportClass, AirportFacility } from "@microsoft/msfs-sdk";
 import { t } from "./i18n";
 import { CloudLayer, MetarData, Wind } from "./metar";
-import { findFreePlace, layoutRunways, RUNWAY_LABEL_SIZE, RunwayStrip } from "./runways";
+import { findFreePlace, layoutRunways, RUNWAY_LABEL_SIZE, RunwayStrip, SURFACE_COLORS } from "./runways";
 
 /** Logical drawing size, scaled to the available width. */
 const DIAGRAM_WIDTH = 500;
@@ -39,25 +39,6 @@ function line(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color: s
   ctx.lineWidth = width;
   ctx.stroke();
 }
-
-const SURFACE_COLORS: Record<number, string> = {
-  0: "#9e9e9e", // concrete
-  1: "#4f7f4f", // grass
-  3: "#4f7f4f",
-  4: "#4a4a4a", // asphalt
-  5: "#4f7f4f",
-  6: "#4f7f4f",
-  7: "#4f7f4f",
-  12: "#8b6b4f", // dirt
-  14: "#b5a27a", // gravel
-  17: "#5f6f7f", // bituminous
-  23: "#4a4a4a", // tarmac
-  26: "#2f6f9f", // water
-  27: "#2f6f9f",
-  28: "#2f6f9f",
-  29: "#2f6f9f",
-  30: "#2f6f9f",
-};
 
 /** `x` and `y` are the upper left corner of the square. */
 function drawRunways(ctx: Ctx, x: number, y: number, strips: RunwayStrip[]): void {

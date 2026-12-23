@@ -11,7 +11,7 @@ const { outputFiles } = await build({
   format: "esm",
   write: false,
 });
-const { cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, t, en, LANGUAGES, layoutRunways } = await import(
+const { cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -40,6 +40,12 @@ for (const file of localeFiles) {
   if (missing.length) console.warn(`${file}: ${missing.length} texts missing, shown in English: ${missing.join(", ")}`);
 }
 assert.deepEqual(problems, []);
+
+// Every runway surface of the SDK has a colour.
+const sdkTypes = await readFile(path.join(ROOT, "node_modules/@microsoft/msfs-sdk/msfssdk.d.ts"), "utf8");
+const surfaces = sdkTypes.match(/enum RunwaySurfaceType \{([^}]*)\}/)[1].match(/\w+ = \d+/g);
+assert.ok(surfaces.length >= 32);
+assert.deepEqual(surfaces.filter((s) => !SURFACE_COLORS[s.split(" = ")[1]]), []);
 
 // Runway map, with runways as the simulator reports them.
 const MAP = 240;
