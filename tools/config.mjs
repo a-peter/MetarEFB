@@ -37,16 +37,21 @@ async function listFiles(dir) {
   return entries.filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name));
 }
 
-/** Adds everything besides the script: icon, README.txt, manifest.json and layout.json. */
+/** Adds everything besides the script: icon, preview image, README.txt, manifest.json and layout.json. */
 export async function writePackage() {
   await mkdir(path.join(APP_DIR, "Assets"), { recursive: true });
   await copyFile(path.join(ROOT, "src/assets/app-icon.svg"), path.join(APP_DIR, "Assets/app-icon.svg"));
+  // Shown in the content manager of the simulator, which expects 412 x 170 pixels. Drawn in thumbnail.svg.
+  const contentInfo = path.join(PACKAGE_DIR, "ContentInfo", PACKAGE_NAME);
+  await mkdir(contentInfo, { recursive: true });
+  await copyFile(path.join(ROOT, "src/assets/Thumbnail.jpg"), path.join(contentInfo, "Thumbnail.jpg"));
   await copyFile(path.join(ROOT, "src/assets/README.txt"), path.join(PACKAGE_DIR, "README.txt"));
 
   const { version } = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
   const content = [];
   let total = 0;
-  for (const file of await listFiles(path.join(PACKAGE_DIR, "html_ui"))) {
+  const files = [...(await listFiles(path.join(PACKAGE_DIR, "ContentInfo"))), ...(await listFiles(path.join(PACKAGE_DIR, "html_ui")))];
+  for (const file of files) {
     const { size, mtimeMs } = await stat(file);
     total += size;
     // Windows FILETIME; exceeds the safe integer range of JSON numbers, hence the manual formatting below.
@@ -63,7 +68,13 @@ export async function writePackage() {
     manufacturer: "",
     creator: "Ape42_3060",
     package_version: version,
-    minimum_game_version: "1.0.0",
+    // Values as written by the MSFS 2024 SDK. Without the builder and the compatibility version, the
+    // content manager takes the package for one of MSFS 2020.
+    minimum_game_version: "1.9.24",
+    minimum_compatibility_version: "9.21.0.251",
+    export_type: "Community",
+    builder: "Microsoft Flight Simulator 2024",
+    package_order_hint: "MISC",
     release_notes: { neutral: { LastUpdate: "", OlderHistory: "" } },
     total_package_size: String(total).padStart(20, "0"),
   };

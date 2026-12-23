@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 170" width="412" height="170" font-family="Segoe UI, Roboto, Arial, sans-serif">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a3446"/>
+      <stop offset="1" stop-color="#12161d"/>
+    </linearGradient>
+    <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#aab5c5"/>
+    </linearGradient>
+    <clipPath id="map"><rect x="262" y="16" width="138" height="138" rx="6"/></clipPath>
+  </defs>
+  <rect width="412" height="170" fill="url(#background)"/>
+
+  <!-- App icon -->
+  <g transform="translate(14 20) scale(0.62)" fill="none" stroke="#fff" stroke-width="6">
+    <circle cx="50" cy="50" r="38"/>
+    <path d="M50 12v9M50 79v9M12 50h9M79 50h9"/>
+    <path d="M66 28 36 68M36 68l2-15M36 68l14-6" stroke="#4ade80" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="81" y="66" font-size="40" font-weight="700" fill="#fff">xMETAR</text>
+  <text x="22" y="110" font-size="17" font-weight="600" fill="#ffc861">Weather on your EFB tablet</text>
+  <text x="22" y="133" font-size="14" fill="#d5dbe6">Wind, runways and clouds</text>
+
+  <!-- Runway map -->
+  <g clip-path="url(#map)">
+    <rect x="262" y="16" width="138" height="138" fill="#004000"/>
+    <g stroke-linecap="butt">
+      <path d="M281 94 372 52M302 137 393 95" stroke="#a5b5a5" stroke-width="9.5"/>
+      <path d="M281 94 372 52M302 137 393 95" stroke="#55595f" stroke-width="7.5"/>
+      <path d="M286 91.700 367 54.300M307 134.700 388 97.300" stroke="#fff" stroke-width="1" stroke-dasharray="6 5"/>
+    </g>
+    <path d="M281 28v32M281 60l-6-10M281 60l6-10" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="293" y="42" font-size="13" font-weight="700" fill="#4ade80">12 kt</text>
+  </g>
+
+  <!-- Clouds in front of the map -->
+  <g fill="url(#cloud)" stroke="#5c6879" stroke-width="0.8">
+    <path d="M243 154a12 12 0 0 1 2-23.800 16 16 0 0 1 30-6 13 13 0 0 1 20 9 10.500 10.500 0 0 1-1 20.800z"/>
+    <path d="M343 42a8 8 0 0 1 1-16 11.500 11.500 0 0 1 21.500-4 9.500 9.500 0 0 1 14.500 6.500 7 7 0 0 1-1 13.500z"/>
+  </g>
+</svg>

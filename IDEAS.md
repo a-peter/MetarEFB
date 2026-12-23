@@ -15,6 +15,5 @@ Possible next steps, none of them started. The Flow widget [xMetar](https://gith
 
 - Register again with the simulator if it stops answering the question for the weather preset, as `askForWeather()` in the
   Flow widget does.
-- Test the released package without `npm run dev`: install the ZIP file and restart the simulator.
 - Let native speakers review the translations.
 - Add screenshots to the README.
