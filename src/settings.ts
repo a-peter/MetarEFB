@@ -8,6 +8,8 @@ export interface Settings {
   minRunwayFt: number;
   /** Whether the explanation of the METAR is unfolded. */
   showDetails: boolean;
+  /** Whether the frequencies are unfolded. */
+  showFrequencies: boolean;
 }
 
 const KEY = "ape42-xmetar-settings";
@@ -17,6 +19,7 @@ const DEFAULTS: Settings = {
   showDensityAltitude: true,
   minRunwayFt: 0,
   showDetails: false,
+  showFrequencies: false,
 };
 
 export function loadSettings(): Settings {

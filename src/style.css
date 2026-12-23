@@ -74,24 +74,28 @@
   font-weight: bold;
 }
 
-/* The METAR is the switch for its explanation below. */
-.xmetar-page .metar {
+/* The METAR is the switch for its explanation below, the title of the frequencies for their table. */
+.xmetar-page .metar,
+.xmetar-page .frequencies {
   margin: 0.6em 0;
   background-color: #2a303c;
 }
 
-.xmetar-page .metar-header {
+.xmetar-page .metar-header,
+.xmetar-page .frequencies-header {
   display: flex;
   flex-direction: row;
   align-items: center;
   padding: 0.5em;
 }
 
-.xmetar-page .metar-header:hover {
+.xmetar-page .metar-header:hover,
+.xmetar-page .frequencies-header:hover {
   background-color: #3a4354;
 }
 
-.xmetar-page .metar-text {
+.xmetar-page .metar-text,
+.xmetar-page .frequencies-title {
   flex: 1 1 0;
 }
 
@@ -132,12 +136,14 @@
   transform: rotate(180deg);
 }
 
-.xmetar-page .details {
+.xmetar-page .details,
+.xmetar-page .frequency-table {
   display: none;
   padding: 0 0.5em 0.4em;
 }
 
-.xmetar-page .open .details {
+.xmetar-page .open .details,
+.xmetar-page .open .frequency-table {
   display: block;
 }
 
@@ -254,12 +260,6 @@
     float: right;
     width: 51%;
     margin-top: 0;
-  }
-
-  .xmetar-page .values.frequencies {
-    float: left;
-    width: 47%;
-    margin-top: 0.6em;
   }
 
   .xmetar-page .value-row {

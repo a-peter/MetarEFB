@@ -114,6 +114,8 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private readonly canvasRef = FSComponent.createRef<HTMLCanvasElement>();
   private readonly valuesRef = FSComponent.createRef<HTMLDivElement>();
   private readonly frequenciesRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly frequenciesHeaderRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly frequencyTableRef = FSComponent.createRef<HTMLDivElement>();
 
   private report: Report | null = null;
   private weatherPreset?: WeatherPresetWatcher;
@@ -127,8 +129,9 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     super.onAfterRender(node);
     this.rootNode = node;
     this.updateSettingLabels();
-    this.updateDetails();
-    this.metarHeaderRef.instance.addEventListener("click", this.toggleDetails);
+    this.updateCollapsed();
+    this.metarHeaderRef.instance.addEventListener("click", () => this.toggle("showDetails"));
+    this.frequenciesHeaderRef.instance.addEventListener("click", () => this.toggle("showFrequencies"));
     this.weatherPreset = new WeatherPresetWatcher(this.showPresetWarning);
     this.show("report");
     this.drawDiagram();
@@ -169,15 +172,17 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     this.metarRef.instance.classList.toggle("no-live-weather", name !== null);
   };
 
-  private updateDetails(): void {
+  private updateCollapsed(): void {
     this.metarRef.instance.classList.toggle("open", this.settings.showDetails);
+    this.frequenciesRef.instance.classList.toggle("open", this.settings.showFrequencies);
   }
 
-  private readonly toggleDetails = (): void => {
-    this.settings.showDetails = !this.settings.showDetails;
+  /** Folds or unfolds a section and remembers it. */
+  private toggle(setting: "showDetails" | "showFrequencies"): void {
+    this.settings[setting] = !this.settings[setting];
     saveSettings(this.settings);
-    this.updateDetails();
-  };
+    this.updateCollapsed();
+  }
 
   private show(section: "report" | "nearby"): void {
     this.reportRef.instance.style.display = section === "report" ? "block" : "none";
@@ -371,7 +376,8 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     }
 
     fillTable(this.valuesRef.instance, values);
-    fillTable(this.frequenciesRef.instance, frequencies);
+    fillTable(this.frequencyTableRef.instance, frequencies);
+    this.frequenciesRef.instance.style.display = frequencies.length ? "block" : "none";
   }
 
   private updateSettingLabels(): void {
@@ -437,7 +443,13 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
             <canvas ref={this.canvasRef} />
           </div>
           <div class="values" ref={this.valuesRef} />
-          <div class="values frequencies" ref={this.frequenciesRef} />
+          <div class="frequencies" style="display: none" ref={this.frequenciesRef}>
+            <div class="frequencies-header" ref={this.frequenciesHeaderRef}>
+              <div class="frequencies-title">{t("heading.frequencies")}</div>
+              <div class="arrow" />
+            </div>
+            <div class="frequency-table" ref={this.frequencyTableRef} />
+          </div>
           <div class="settings">
             <div class="version">{`v${version}`}</div>
             <TTButton

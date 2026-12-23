@@ -26,6 +26,7 @@
   "heading.current": "Current weather",
   "heading.supplementary": "Supplementary information",
   "heading.remarks": "Remarks",
+  "heading.frequencies": "Frequencies",
   "details.none": "No weather or clouds reported",
 
   "label.observed": "Observed",
