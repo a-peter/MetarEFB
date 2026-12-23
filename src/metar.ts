@@ -46,6 +46,13 @@ const METERS_PER_MILE = 1609.344;
 const HPA_PER_INHG = 33.863889532611;
 const KNOTS: Record<string, number> = { KT: 1, MPS: 1.943844, KMH: 0.539957 };
 
+/** Whole miles and fraction, e.g. "1 3/4". */
+function milesText(numerator: number, denominator: number): string {
+  const whole = Math.floor(numerator / denominator);
+  const rest = numerator % denominator;
+  return rest ? `${whole ? `${whole} ` : ""}${rest}/${denominator}` : String(whole);
+}
+
 const signed = (text: string): number => Number(text.replace("M", "-"));
 
 export function parseMetar(raw: string): MetarData {
@@ -97,12 +104,13 @@ export function parseMetar(raw: string): MetarData {
     } else if (token === "CAVOK") {
       data.visibility = { meters: 9999, miles: 10, text: "CAVOK" };
     } else if (!data.visibility && (m = token.match(/^([MP])?(\d+)(?:\/(\d+))?SM$/))) {
-      const miles = Number(m[2]) / (m[3] ? Number(m[3]) : 1);
+      const denominator = Number(m[3] || 1);
+      const miles = Number(m[2]) / denominator;
       const prefix = m[1] === "M" ? "< " : m[1] === "P" || miles >= 10 ? ">= " : "";
       data.visibility = {
         meters: Math.round(miles * METERS_PER_MILE),
         miles,
-        text: `${prefix}${Number.isInteger(miles) ? miles : miles.toFixed(2)} SM`,
+        text: `${prefix}${milesText(Number(m[2]), denominator)} SM`,
       };
     } else if (!data.visibility && (m = token.match(/^(\d{4})(NDV)?$/))) {
       const meters = Number(m[1]);
@@ -162,12 +170,13 @@ export interface Badge {
 
 const badge = (label: string, background: string, color = "#fff"): Badge => ({ label, background, color });
 
+/** Limits as in FAA-H-8083-28A, 3.4.2.14: exactly 3000 ft or 5 SM still are MVFR. */
 export function flightCategory(metar: MetarData): Badge {
   const ceil = ceiling(metar);
   const miles = metar.visibility ? metar.visibility.miles : 10;
   if (ceil < 500 || miles < 1) return badge("LIFR", "#aa00ff");
   if (ceil < 1000 || miles < 3) return badge("IFR", "#d50000");
-  if (ceil < 3000 || miles < 5) return badge("MVFR", "#2979ff");
+  if (ceil <= 3000 || miles <= 5) return badge("MVFR", "#2979ff");
   return badge("VFR", "#00c853");
 }
 

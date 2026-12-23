@@ -5,14 +5,14 @@ import { CloudLayer, parseMetar, Wind } from "./metar";
 
 export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
-function joinWords(words: string[]): string {
+export function joinWords(words: string[]): string {
   return words.length < 2
     ? words.join("")
     : t("list.and", { list: words.slice(0, -1).join(", "), last: words[words.length - 1] });
 }
 
-/** Weather group such as "-DZRA", or null if it contains an unknown code. */
-function describeCondition(group: string): string | null {
+/** Weather group such as "-DZRA", or null if it contains an unknown code. Remarks have no intensity, so "RA" isn't "moderate rain" there. */
+export function describeCondition(group: string, showModerate = true): string | null {
   const [, prefix = "", codes] = group.match(/^(\+|-|VC|RE)?((?:[A-Z]{2})+)$/) || [];
   if (!codes) return null;
 
@@ -33,7 +33,7 @@ function describeCondition(group: string): string | null {
   if (descriptor) return null;
 
   // Without a sign, precipitation is moderate; fog, for example, has no intensity.
-  const isModerate = !prefix && phenomena.some((code) => hasText(`weather.moderate.${code}`));
+  const isModerate = showModerate && !prefix && phenomena.some((code) => hasText(`weather.moderate.${code}`));
   const level = prefix === "-" ? "light" : prefix === "+" ? "heavy" : isModerate ? "moderate" : null;
   const name = (code: string): string => t(`weather.${code}` as TextKey);
   // Many languages inflect the intensity, so most combinations are texts of their own.
@@ -68,6 +68,19 @@ function describeClouds({ code, type, height }: CloudLayer): string {
   return type ? `${text}, ${t(`cloud.${type}` as TextKey)}` : text;
 }
 
+/** Runway visual range such as "R17L/2600FT", "R01L/0600V1000FT" or "R25/M0300N", or null for all other groups. */
+function describeRunwayVisualRange(group: string): string | null {
+  const m = group.match(/^R(\d\d[LCR]?)\/([MP]?)(\d{4})(?:V([MP]?)(\d{4}))?(FT)?(?:\/?([UDN]))?$/);
+  if (!m) return null;
+  const limit = (prefix: string, value: string): string => `${prefix === "M" ? "< " : prefix === "P" ? "> " : ""}${Number(value)}`;
+  const unit = m[6] ? "ft" : "m";
+  const range = m[5]
+    ? t("rvr.variable", { from: limit(m[2], m[3]), to: limit(m[4], m[5]), unit })
+    : `${limit(m[2], m[3])} ${unit}`;
+  const text = t("rvr.range", { runway: m[1], range });
+  return m[7] ? `${text}, ${t(`rvr.${m[7]}` as TextKey)}` : text;
+}
+
 /** Short text such as "SCT CB 3000 ft". */
 export function cloudText({ code, type, height }: CloudLayer): string {
   return [code === "///" ? "" : code, type, height === null ? t("cloud.heightUnknown") : `${height} ft`]
@@ -84,12 +97,16 @@ export function windText({ degrees, speed, gusts, from, to }: Wind): string {
   return text;
 }
 
-/** Weather, clouds and fixed codes, or null for all other groups. */
+/** Weather, clouds, runway visual range and fixed codes, or null for all other groups. */
 function describeWeather(token: string): string | null {
   const fixed = `fixed.${token}`;
   if (hasText(fixed)) return t(fixed);
   const { clouds } = parseMetar(`XXXX ${token}`);
-  return clouds.length ? describeClouds(clouds[0]) : describeCondition(token);
+  if (clouds.length) return describeClouds(clouds[0]);
+  // At mountain stations, "///" is a layer below the station.
+  const noHeight = token.match(/^(FEW|SCT|BKN|OVC)\/\/\/$/);
+  if (noHeight) return t("cloud.noHeight", { clouds: t(`cloud.${noHeight[1]}` as TextKey) });
+  return describeRunwayVisualRange(token) || describeCondition(token);
 }
 
 /** A group of a trend forecast; unknown ones are shown as they are. */
@@ -106,7 +123,7 @@ function describeTrendGroup(token: string): string {
 export interface MetarDescription {
   /** Pairs of code and meaning, in the order of the report. */
   observed: [string, string][];
-  /** Recent weather, trend forecast and remarks, which do not describe the current weather. */
+  /** Recent weather and trend forecast, which do not describe the current weather. For the remarks see remarks.ts. */
   supplementary: [string, string][];
 }
 
@@ -121,7 +138,7 @@ export function describeMetar(raw: string): MetarDescription {
     trend = null;
   };
 
-  const [report, ...remarks] = raw.trim().split(/\s+RMK\s+/);
+  const [report] = raw.trim().split(/\s+RMK(?:\s+|$)/);
   for (const token of report.replace(/^(METAR|SPECI)\s+/, "").replace(/^COR\s+/, "").split(/\s+/).slice(1)) {
     if (token === "TEMPO" || token === "BECMG") {
       endTrend();
@@ -137,6 +154,5 @@ export function describeMetar(raw: string): MetarDescription {
     }
   }
   endTrend();
-  if (remarks.length) supplementary.push(["RMK", remarks.join(" ")]);
   return { observed, supplementary };
 }

@@ -6,12 +6,12 @@ import { build } from "esbuild";
 import { ROOT } from "./config.mjs";
 
 const { outputFiles } = await build({
-  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./i18n"; export * from "./locales"; export * from "./runways";', resolveDir: path.join(ROOT, "src") },
+  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./remarks"; export * from "./i18n"; export * from "./locales"; export * from "./runways";', resolveDir: path.join(ROOT, "src") },
   bundle: true,
   format: "esm",
   write: false,
 });
-const { cloudText, parseMetar, flightCategory, colourState, describeMetar, windText, setLanguage, t, en, LANGUAGES, layoutRunways } = await import(
+const { cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, t, en, LANGUAGES, layoutRunways } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -129,7 +129,7 @@ assert.deepEqual(m.clouds, [
 assert.deepEqual(m.clouds.map(cloudText), [
   "FEW CB 1200 ft", "SCT TCU 2000 ft", "BKN CB (height unknown)", "TCU (height unknown)", "BKN 3000 ft",
 ]);
-assert.deepEqual([m.tempC, flightCategory(m).label], [6, "VFR"]);
+assert.deepEqual([m.tempC, flightCategory(m).label], [6, "MVFR"]); // exactly 3000 ft
 
 // Plain text of the coded groups.
 assert.deepEqual(describeMetar("METAR EHAM 221625Z 20001KT 9999 -DZRA FEW009 BKN014CB 07/06 Q1009 TEMPO BKN009"), {
@@ -211,7 +211,6 @@ for (const [group, text] of [
 assert.deepEqual(describeMetar("METAR EDDH 221250Z 9000 05/04 Q1009 BECMG FM1330 24015G25KT 4500 BR NSC TEMPO TL1500 +SHRA RMK QFE 750").supplementary, [
   ["BECMG", "Forecast (next 2 h), becoming: from 13:30Z; wind 240° / 15 kt, gusts 25 kt; visibility 4500 m; mist; no significant clouds"],
   ["TEMPO", "Forecast (next 2 h), temporarily: until 15:00Z; heavy showers of rain"],
-  ["RMK", "QFE 750"],
 ]);
 // Recent weather is no current condition.
 const recent = "METAR EDDF 061150Z 23008KT 4000 -DZ BKN008 03/02 Q1008 RESN NOSIG";
@@ -220,6 +219,100 @@ assert.deepEqual(describeMetar(recent).supplementary, [
   ["RESN", "Recent snow"],
   ["NOSIG", "Forecast (next 2 h): no significant changes"],
 ]);
+
+// US reports, with the examples of FAA-H-8083-28A, chapter 24.4.
+m = parseMetar("METAR KOKC 011955Z AUTO 22015G25KT 180V250 3/4SM R17L/2600FT +TSRA BR OVC010CB 18/16 A2992 RMK AO2 TSB25 TS OHD MOV E SLP132");
+assert.deepEqual([m.icao, m.time, m.day, m.visibility.text, m.conditions, m.tempC, m.dewC, m.qnhInhg], ["KOKC", "19:55Z", 1, "3/4 SM", ["+TSRA", "BR"], 18, 16, 29.92]);
+assert.deepEqual(m.wind, { degrees: 220, speed: 15, gusts: 25, from: 180, to: 250 });
+assert.deepEqual(["M1/4SM", "1 1/2SM", "5SM", "P6SM", "10SM"].map((v) => parseMetar(`SPECI KAAA 011955Z 340112KT ${v} 02/ A2992`).visibility.text), ["< 1/4 SM", "1 1/2 SM", "5 SM", ">= 6 SM", ">= 10 SM"]);
+m = parseMetar("SPECI KAAA 011955Z COR 340112KT 10SM CLR 02/ A2992");
+assert.deepEqual([m.icao, m.wind.speed, m.tempC, m.dewC, m.qnhInhg], ["KAAA", 112, 2, null, 29.92]);
+for (const [groups, category] of [["10SM BKN031", "VFR"], ["10SM OVC030", "MVFR"], ["5SM CLR", "MVFR"], ["3SM CLR", "MVFR"], ["2 1/2SM CLR", "IFR"], ["10SM BKN005", "IFR"], ["10SM VV004", "LIFR"], ["M1/4SM CLR", "LIFR"]]) {
+  assert.equal(flightCategory(parseMetar(`KAAA 011955Z 00000KT ${groups} 02/01 A2992`)).label, category, groups);
+}
+for (const [group, text] of [
+  ["R17L/2600FT", "Runway visual range on runway 17L: 2600 ft"],
+  ["R01L/0600V1000FT", "Runway visual range on runway 01L: 600 to 1000 ft, varying"],
+  ["R01L/M0600FT", "Runway visual range on runway 01L: < 600 ft"],
+  ["R27/P6000FT", "Runway visual range on runway 27: > 6000 ft"],
+  ["R25/0800N", "Runway visual range on runway 25: 800 m, no change"],
+  ["-FZRAPL", "Light freezing rain and ice pellets"],
+  ["VCBLSA", "Blowing sand in the vicinity"],
+  ["OVC///", "Overcast (8/8), height not reported or below the airfield"],
+  ["CLR", "No clouds detected by the automatic station (USA: up to 12000 ft)"],
+]) assert.equal(meaning(group), text, group);
+
+const remarks = (text, report = "KOKC 011955Z 22015KT 10SM 18/16 A2992") => describeRemarks(`${report} RMK ${text}`);
+for (const [code, text] of [
+  ["TORNADO B13 6 NE", "Tornado: began 19:13Z, 6 mi northeast"],
+  ["AO1", "Automatic station, cannot tell rain from snow"],
+  ["AO2", "Automatic station, can tell rain from snow"],
+  ["PK WND 28045/15", "Peak wind 280° / 45 kt at 19:15Z"],
+  ["PK WND 340112/1850", "Peak wind 340° / 112 kt at 18:50Z"],
+  ["WSHFT 30 FROPA", "Wind shift at 19:30Z, front passage"],
+  ["TWR VIS 1 1/2", "Visibility from the tower 1 1/2 SM"],
+  ["VIS 1/2V2", "Visibility varying between 1/2 SM and 2 SM"],
+  ["VIS 1 1/2V2 1/2", "Visibility varying between 1 1/2 SM and 2 1/2 SM"],
+  ["VIS NE 2 1/2", "Visibility northeast: 2 1/2 SM"],
+  ["VIS 2 1/2 RWY11", "Visibility runway 11: 2 1/2 SM"],
+  ["OCNL LTGICCG NW", "Lightning: occasional, in cloud, cloud to ground, northwest"],
+  ["FRQ LTG VC", "Lightning: frequent, in the vicinity"],
+  ["LTG DSNT W", "Lightning: distant (more than 10 mi), west"],
+  ["LTG DSNT NE AND S-W", "Lightning: distant (more than 10 mi), northeast and south to west"],
+  ["TSB0159E30", "Thunderstorm: began 01:59Z, ended 19:30Z"],
+  ["TS SE MOV NE", "Thunderstorm: southeast, moving northeast"],
+  ["VCSH E", "Showers in the vicinity: east"],
+  ["GR 1 3/4", "Hailstones up to 1 3/4 in (4.4 cm)"],
+  ["GR LESS THAN 1/4", "Hailstones smaller than 1/4 in (0.6 cm)"],
+  ["VIRGA", "Virga (precipitation not reaching the ground)"],
+  ["VIRGA SW", "Virga (precipitation not reaching the ground): southwest"],
+  ["CIG 005V010", "Ceiling varying between 500 and 1000 ft above airfield"],
+  ["FG SCT000", "Fog at the surface, hides 3-4/8 of the sky"],
+  ["FU BKN020", "Smoke at 2000 ft above airfield, hides 5-7/8 of the sky"],
+  ["BKN014 V OVC", "Cloud cover at 1400 ft above airfield varying: broken clouds (5-7/8) to overcast (8/8)"],
+  ["CB W MOV E", "Cumulonimbus (thundercloud): west, moving east"],
+  ["CB DSNT W", "Cumulonimbus (thundercloud): distant (more than 10 mi), west"],
+  ["TCU W", "Towering cumulus: west"],
+  ["ACSL SW-W", "Standing lenticular altocumulus (mountain waves): southwest to west"],
+  ["CIG 002 RWY11", "Ceiling runway 11: 200 ft above airfield"],
+  ["PRESRR", "Pressure rising rapidly"],
+  ["PRESFR", "Pressure falling rapidly"],
+  ["SLP132", "Sea level pressure 1013.2 hPa"],
+  ["SLPNO", "Sea level pressure not available"],
+  ["ACFT MSHP", "Aircraft mishap"],
+  ["NOSPECI", "No special reports between the regular ones"],
+  ["SNINCR 2/10", "Snow increasing rapidly: 2 in (5 cm) in the last hour, 10 in (25 cm) on the ground"],
+  ["T00261015", "Temperature 2.6°C (37°F), dew point -1.5°C (29°F)"],
+  ["T0026", "Temperature 2.6°C (37°F), dew point missing"],
+  ["CHINO RWY31C", "Second ceiling sensor not working (runway 31C)"],
+  ["VISNO", "Second visibility sensor not working"],
+  ["$", "Station needs maintenance"],
+  // Additive data
+  ["P0009", "Precipitation in the last hour: 0.09 in (2.3 mm)"],
+  ["P0000", "Precipitation in the last hour: trace, not measurable"],
+  ["60217", "Precipitation in the last 3 h: 2.17 in (55.1 mm)"],
+  ["70125", "Precipitation in the last 24 h: 1.25 in (31.8 mm)"],
+  ["10142", "Highest temperature in the last 6 h: 14.2°C (58°F)"],
+  ["21001", "Lowest temperature in the last 6 h: -0.1°C (32°F)"],
+  ["400461006", "Last 24 h: highest 4.6°C (40°F), lowest -0.6°C (31°F)"],
+  ["52032", "Pressure change in the last 3 h: +3.2 hPa"],
+  ["58033", "Pressure change in the last 3 h: -3.3 hPa"],
+]) {
+  assert.deepEqual(remarks(code), [[code, text]], code);
+}
+assert.deepEqual(remarks("RAB05E30SNB20E55 RAESNB42"), [
+  ["RAB05E30", "Rain: began 19:05Z, ended 19:30Z"], ["SNB20E55", "Snow: began 19:20Z, ended 19:55Z"],
+  ["RAE", "Rain: ended 19:42Z"], ["SNB42", "Snow: began 19:42Z"],
+]);
+assert.deepEqual(remarks("LTG DSNT S SLP086 VIS 2 CIG 002V005").map((r) => r[0]), ["LTG DSNT S", "SLP086", "RMK", "CIG 002V005"]);
+// The missing digits of the sea level pressure follow from the QNH.
+assert.equal(remarks("SLP982", "KAAA 011955Z 18/16 A2948")[0][1], "Sea level pressure 998.2 hPa");
+assert.equal(remarks("SLP520", "PAFA 011955Z M40/M43 A3106")[0][1], "Sea level pressure 1052.0 hPa");
+assert.equal(remarks("60217", "KOKC 012353Z 18/16 A2992")[0][1], "Precipitation in the last 6 h: 2.17 in (55.1 mm)");
+// Plain language and codes of other countries stay as they are, in one row.
+assert.deepEqual(remarks("MT. AUGUSTINE VOLCANO 70 MILES SW ERUPTED AT 231505 $"), [["RMK", "MT. AUGUSTINE VOLCANO 70 MILES SW ERUPTED AT 231505"], ["$", "Station needs maintenance"]]);
+assert.deepEqual(remarks("QFE 750 60005", "EDDH 011955Z Q1010"), [["RMK", "QFE 750 60005"]]);
+assert.deepEqual([describeRemarks("EDDH 011955Z Q1010"), describeRemarks("EDDH 011955Z Q1010 RMK")], [[], []]);
 
 assert.equal(meaning("+TS"), "Heavy thunderstorm");
 assert.equal(meaning("-UP"), "Light unknown precipitation");

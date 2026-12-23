@@ -24,6 +24,7 @@ import {
   parseMetar,
   relativeHumidity,
 } from "./metar";
+import { describeRemarks } from "./remarks";
 import { loadSettings, saveSettings } from "./settings";
 import { airportIdent, airportName, Position, Sim } from "./sim";
 import { WeatherPresetWatcher } from "./weather";
@@ -306,6 +307,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     for (const [heading, rows] of [
       [t("heading.current"), observed.length ? observed : [["", t("details.none")]]],
       [t("heading.supplementary"), supplementary],
+      [t("heading.remarks"), describeRemarks(raw)],
     ] as [string, [string, string][]][]) {
       if (!rows.length) continue;
       details.appendChild(element("div", "details-heading", heading));

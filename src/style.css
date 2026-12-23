@@ -145,6 +145,15 @@
   border-bottom: none;
 }
 
+/* Wide enough for most codes of the remarks, longer ones wrap */
+.xmetar-page .details .value-label {
+  box-sizing: border-box;
+  flex-basis: 8em;
+  width: 8em;
+  padding-right: 0.4em;
+  word-wrap: break-word;
+}
+
 .xmetar-page .diagram canvas {
   display: block; /* sized by drawDiagram() */
 }
