@@ -11,6 +11,7 @@ import {
 } from "@microsoft/msfs-sdk";
 import { capitalize, cloudText, describeMetar, windText } from "./describe";
 import { drawDiagram } from "./diagram";
+import { version } from "../package.json";
 import { bearing, compassPoint, distanceNm } from "./geo";
 import { setLanguage, t, TextKey } from "./i18n";
 import {
@@ -438,6 +439,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
           <div class="values" ref={this.valuesRef} />
           <div class="values frequencies" ref={this.frequenciesRef} />
           <div class="settings">
+            <div class="version">{`v${version}`}</div>
             <TTButton
               format={asWritten}
               key={this.tempLabel}
