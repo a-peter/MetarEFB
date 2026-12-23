@@ -1,6 +1,6 @@
 # Translating xMETAR
 
-The app uses the language of the simulator if there is a translation, otherwise English.
+The app uses the language of the simulator if there is a translation, otherwise English. The user can also choose English.
 
 ## For translators
 
@@ -20,6 +20,7 @@ Please note:
 - Keep button texts and labels (`button.`, `label.`) short, there is little room for them.
 - Start weather, cloud and wind texts in lower case unless your language requires a capital. The app capitalizes the
   beginning of a line.
+- `language.name` is the name of your language in your language, e.g. `Français`.
 - Codes such as METAR, QNH, BKN or VFR are the same in all languages.
 
 How the weather texts are combined:

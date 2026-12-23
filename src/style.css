@@ -26,6 +26,8 @@
 
 .xmetar-page .toolbar,
 .xmetar-page .settings,
+.xmetar-page .languages,
+.xmetar-page .radio,
 .xmetar-page .report-header,
 .xmetar-page .badges {
   display: flex;
@@ -53,6 +55,33 @@
 .xmetar-page .version {
   margin-right: auto;
   color: #9aa5b8;
+}
+
+.xmetar-page .languages {
+  margin-right: auto;
+}
+
+.xmetar-page .radio {
+  padding: 0.4em;
+}
+
+.xmetar-page .radio:hover {
+  background-color: #3a4354;
+}
+
+.xmetar-page .radio-mark {
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.4em;
+  border: 0.12em solid #ffffff;
+  border-radius: 50%;
+}
+
+/* A thick ring leaves a dot in the middle */
+.xmetar-page .selected .radio-mark {
+  background-color: #ffffff;
+  box-shadow: inset 0 0 0 0.14em #1b1f27;
 }
 
 .xmetar-page .status {

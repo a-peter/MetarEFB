@@ -13,7 +13,7 @@ import { capitalize, cloudText, describeMetar, windText } from "./describe";
 import { drawDiagram } from "./diagram";
 import { version } from "../package.json";
 import { bearing, compassPoint, distanceNm } from "./geo";
-import { setLanguage, t, TextKey } from "./i18n";
+import { setLanguage, t, TextKey, translationName } from "./i18n";
 import {
   Badge,
   celsiusToFahrenheit,
@@ -42,8 +42,7 @@ interface Report {
 }
 
 /** Language of the simulator, which the EFB keeps in its page. navigator.language is always English. */
-const useSimLanguage = (): boolean => setLanguage(document.documentElement.lang);
-useSimLanguage();
+const simLanguage = (): string => document.documentElement.lang;
 
 const RUNWAY_FILTERS_FT = [0, 1000, 2000, 3000, 5000];
 const MAX_NEARBY = 10;
@@ -91,6 +90,7 @@ function fillTable(container: HTMLElement, rows: [string, string][]): void {
 export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private readonly sim = new Sim(this.props.bus);
   private readonly settings = loadSettings();
+  private readonly simLanguage = simLanguage();
 
   private readonly query = Subject.create("");
   private readonly status = Subject.create("");
@@ -103,6 +103,8 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   private readonly daLabel = Subject.create("");
   private readonly runwayLabel = Subject.create("");
 
+  private readonly simLanguageRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly englishRef = FSComponent.createRef<HTMLDivElement>();
   private readonly reportRef = FSComponent.createRef<HTMLDivElement>();
   private readonly nearbyRef = FSComponent.createRef<HTMLDivElement>();
   private readonly nearbyListRef = FSComponent.createRef<HTMLDivElement>();
@@ -125,6 +127,11 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   /** Incremented per request, so late answers to an older request are dropped. */
   private requestId = 0;
 
+  constructor(props: XMetarPageProps) {
+    super(props);
+    setLanguage(this.settings.english ? "en" : this.simLanguage);
+  }
+
   public onAfterRender(node: VNode): void {
     super.onAfterRender(node);
     this.rootNode = node;
@@ -132,6 +139,10 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     this.updateCollapsed();
     this.metarHeaderRef.instance.addEventListener("click", () => this.toggle("showDetails"));
     this.frequenciesHeaderRef.instance.addEventListener("click", () => this.toggle("showFrequencies"));
+    if (translationName(this.simLanguage) !== null) {
+      this.simLanguageRef.instance.addEventListener("click", () => this.selectLanguage(false));
+      this.englishRef.instance.addEventListener("click", () => this.selectLanguage(true));
+    }
     this.weatherPreset = new WeatherPresetWatcher(this.showPresetWarning);
     this.show("report");
     this.drawDiagram();
@@ -157,8 +168,8 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
   }
 
   private readonly checkSurroundings = (): void => {
-    if (useSimLanguage() && window.__xmetarHot) {
-      window.__xmetarHot.slots.forEach((slot) => slot.refresh()); // replaces this page
+    if (simLanguage() !== this.simLanguage) {
+      this.rebuild();
       return;
     }
     const width = this.diagramRef.instance.clientWidth;
@@ -166,6 +177,18 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
       this.drawDiagram();
     }
   };
+
+  /** Replaces this page by a new one, which reads the settings and the language again. */
+  private rebuild(): void {
+    if (window.__xmetarHot) window.__xmetarHot.slots.forEach((slot) => slot.refresh());
+  }
+
+  private selectLanguage(english: boolean): void {
+    if (english === this.settings.english) return;
+    this.settings.english = english;
+    saveSettings(this.settings);
+    this.rebuild();
+  }
 
   private readonly showPresetWarning = (name: string | null): void => {
     this.presetWarning.set(name === null ? "" : t("warning.preset", { name }));
@@ -401,6 +424,25 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
     this.loadNearby();
   };
 
+  /** Without a translation for the simulator's language there is nothing to choose. */
+  private renderLanguageChoice(): VNode | null {
+    const name = translationName(this.simLanguage);
+    if (name === null) return null;
+    const { english } = this.settings;
+    return (
+      <div class="languages">
+        <div class={english ? "radio" : "radio selected"} ref={this.simLanguageRef}>
+          <div class="radio-mark" />
+          <div>{`MSFS (${name})`}</div>
+        </div>
+        <div class={english ? "radio selected" : "radio"} ref={this.englishRef}>
+          <div class="radio-mark" />
+          <div>English</div>
+        </div>
+      </div>
+    );
+  }
+
   public render(): VNode {
     return (
       <div class="xmetar-page">
@@ -452,6 +494,7 @@ export class XMetarPage extends DisplayComponent<XMetarPageProps> {
           </div>
           <div class="settings">
             <div class="version">{`v${version}`}</div>
+            {this.renderLanguageChoice()}
             <TTButton
               format={asWritten}
               key={this.tempLabel}

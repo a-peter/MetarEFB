@@ -4,9 +4,18 @@ export type TextKey = keyof Texts;
 
 let current: Partial<Texts> = en;
 
-/** Selects the best match for a language tag such as "de-DE", else English. Returns whether the language changed. */
+/** The best match for a language tag such as "de-DE", else English. */
+const findTexts = (tag: string): Partial<Texts> => LANGUAGES[tag] || LANGUAGES[tag.split("-")[0]] || en;
+
+/** The name of the language used for a language tag, or null if that is English. */
+export function translationName(tag: string): string | null {
+  const texts = findTexts(tag);
+  return texts === en ? null : texts["language.name"] || tag;
+}
+
+/** Selects the language for a language tag. Returns whether the language changed. */
 export function setLanguage(tag: string): boolean {
-  const texts = LANGUAGES[tag] || LANGUAGES[tag.split("-")[0]] || en;
+  const texts = findTexts(tag);
   const changed = texts !== current;
   current = texts;
   return changed;

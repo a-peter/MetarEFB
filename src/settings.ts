@@ -10,6 +10,8 @@ export interface Settings {
   showDetails: boolean;
   /** Whether the frequencies are unfolded. */
   showFrequencies: boolean;
+  /** Whether the app is in English, whatever the language of the simulator is. */
+  english: boolean;
 }
 
 const KEY = "ape42-xmetar-settings";
@@ -20,6 +22,7 @@ const DEFAULTS: Settings = {
   minRunwayFt: 0,
   showDetails: false,
   showFrequencies: false,
+  english: false,
 };
 
 export function loadSettings(): Settings {

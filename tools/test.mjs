@@ -11,7 +11,7 @@ const { outputFiles } = await build({
   format: "esm",
   write: false,
 });
-const { cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS } = await import(
+const { cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -327,6 +327,7 @@ assert.equal(windText(parseMetar("XXXX 00000KT").wind), "calm");
 
 // Language selection and the German texts.
 assert.deepEqual(["de-DE", "de-DE", "xx-XX", "", "de"].map(setLanguage), [true, false, true, false, true]);
+assert.deepEqual(["de-DE", "en-US", "xx-XX", ""].map(translationName), ["Deutsch", null, null, null]);
 for (const [group, text] of [
   ["-RA", "Leichter Regen"],
   ["-DZRA", "Leichter Sprühregen und Regen"],
