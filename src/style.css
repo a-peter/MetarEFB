@@ -102,7 +102,8 @@
 }
 
 .ape42-metar-page .shows-taf .badges,
-.ape42-metar-page .shows-taf .only-metar {
+.ape42-metar-page .shows-taf .only-metar,
+.ape42-metar-page .shows-taf.taf-without-temperatures .temperature-unit {
   display: none;
 }
 
@@ -310,6 +311,10 @@
 
 .ape42-metar-page .period .value-row {
   border-bottom: none;
+}
+
+.ape42-metar-page .period-lines .value-row {
+  width: 100%;
 }
 
 .ape42-metar-page .taf-raw {

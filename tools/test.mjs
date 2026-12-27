@@ -11,7 +11,7 @@ const { outputFiles } = await build({
   format: "esm",
   write: false,
 });
-const { cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS, parseTaf, isCurrent, isExpired } = await import(
+const { cloudLine, cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS, parseTaf, isCurrent, isExpired } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -136,6 +136,15 @@ assert.deepEqual(m.clouds.map(cloudText), [
   "FEW CB 1200 ft", "SCT TCU 2000 ft", "BKN CB (height unknown)", "TCU (height unknown)", "BKN 3000 ft",
 ]);
 assert.deepEqual([m.tempC, flightCategory(m).label], [6, "MVFR"]); // exactly 3000 ft
+
+assert.deepEqual(parseMetar("XXXX SCT020TCU BKN010CB OVC030 BKN///CB //////TCU VV002").clouds.map(cloudLine), [
+  "2000 ft: Scattered clouds (3-4/8), towering cumulus",
+  "1000 ft: Broken clouds (5-7/8), cumulonimbus (thundercloud)",
+  "3000 ft: Overcast (8/8)",
+  "Broken clouds (5-7/8) at unknown height, cumulonimbus (thundercloud)",
+  "Clouds of unknown amount at unknown height, towering cumulus",
+  "Sky obscured, vertical visibility 200 ft above airfield",
+]);
 
 // Plain text of the coded groups.
 assert.deepEqual(describeMetar("METAR EHAM 221625Z 20001KT 9999 -DZRA FEW009 BKN014CB 07/06 Q1009 TEMPO BKN009"), {

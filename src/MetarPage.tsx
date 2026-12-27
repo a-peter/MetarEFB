@@ -9,11 +9,11 @@ import {
   Subject,
   VNode,
 } from "@microsoft/msfs-sdk";
-import { capitalize, cloudText, describeMetar, weatherText, windText } from "./describe";
+import { capitalize, cloudLine, cloudText, describeMetar, weatherText, windText } from "./describe";
 import { drawDiagram } from "./diagram";
 import { version } from "../package.json";
 import { bearing, compassPoint, distanceNm } from "./geo";
-import { hasText, setLanguage, t, TextKey, translationName } from "./i18n";
+import { setLanguage, t, TextKey, translationName } from "./i18n";
 import {
   Badge,
   celsiusToFahrenheit,
@@ -514,6 +514,9 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
       this.setNotice("taf", t("status.noTaf"));
     }
     this.tafContentRef.instance.style.display = this.taf ? "block" : "none";
+    // Many TAFs have no temperatures, so there would be nothing to convert
+    const hasTemperatures = this.taf !== null && this.taf.maxima.length + this.taf.minima.length > 0;
+    this.reportRef.instance.classList.toggle("taf-without-temperatures", !hasTemperatures);
     if (!this.taf) return;
     const { raw, issued, to, maxima, minima, periods } = this.taf;
 
@@ -562,13 +565,16 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     const values: [string, string][] = [];
     if (wind) values.push([t("label.wind"), capitalize(windText(wind))]);
     if (visibility) values.push([t("label.visibility"), visibility.text]);
-    if (weather && weather.length) values.push([t("label.conditions"), capitalize(weatherText(weather))]);
-    // Lines only break between the layers
-    const layers = (clouds || []).map((layer) => cloudText(layer).replace(/ /g, "\u00a0"));
-    if (layers.length) values.push([t("label.clouds"), layers.join(", ")]);
-    else if (noClouds && hasText(`fixed.${noClouds}`)) values.push([t("label.clouds"), capitalize(t(`fixed.${noClouds}` as TextKey))]);
-    if (shear) values.push([t("label.windShear"), t("value.windShear", { wind: windText(shear.wind), height: shear.height })]);
     fillTable(row.appendChild(element("div", "values")), values);
+
+    // These can be long, so they get the full width
+    const lines: [string, string][] = [];
+    if (weather && weather.length) lines.push([t("label.conditions"), capitalize(weatherText(weather))]);
+    if (shear) lines.push([t("label.windShear"), t("value.windShear", { wind: windText(shear.wind), height: shear.height })]);
+    const layers = (clouds || []).map(cloudLine);
+    if (!layers.length && noClouds) layers.push(capitalize(t(`fixed.${noClouds}` as TextKey)));
+    layers.forEach((text, i) => lines.push([i ? "" : t("label.clouds"), text])); // only the first one has the label
+    fillTable(row.appendChild(element("div", "period-lines")), lines);
     return row;
   }
 
@@ -680,6 +686,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
             <div class="version">{`v${version}`}</div>
             {this.renderLanguageChoice()}
             <TTButton
+              class="temperature-unit"
               format={asWritten}
               key={this.tempLabel}
               type="secondary"

@@ -68,6 +68,14 @@ function describeClouds({ code, type, height }: CloudLayer): string {
   return type ? `${text}, ${t(`cloud.${type}` as TextKey)}` : text;
 }
 
+/** Like describeClouds(), but with the height first, for a list of layers: "1000 ft: Broken clouds (5-7/8), towering cumulus". */
+export function cloudLine(layer: CloudLayer): string {
+  const { code, type, height } = layer;
+  if (code === "VV" || height === null) return capitalize(describeClouds(layer));
+  const clouds = capitalize(t(code === "///" ? "cloud.unknownAmount" : (`cloud.${code}` as TextKey)));
+  return `${height} ft: ${clouds}${type ? `, ${t(`cloud.${type}` as TextKey)}` : ""}`;
+}
+
 /** Runway visual range such as "R17L/2600FT", "R01L/0600V1000FT" or "R25/M0300N", or null for all other groups. */
 function describeRunwayVisualRange(group: string): string | null {
   const m = group.match(/^R(\d\d[LCR]?)\/([MP]?)(\d{4})(?:V([MP]?)(\d{4}))?(FT)?(?:\/?([UDN]))?$/);
