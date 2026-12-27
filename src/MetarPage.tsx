@@ -1,4 +1,4 @@
-import { TextBox, TTButton } from "@efb/efb-api";
+import { TabSelector, TextBox, TTButton } from "@efb/efb-api";
 import {
   AirportFacility,
   ComponentProps,
@@ -9,11 +9,11 @@ import {
   Subject,
   VNode,
 } from "@microsoft/msfs-sdk";
-import { capitalize, cloudText, describeMetar, windText } from "./describe";
+import { capitalize, cloudText, describeMetar, weatherText, windText } from "./describe";
 import { drawDiagram } from "./diagram";
 import { version } from "../package.json";
 import { bearing, compassPoint, distanceNm } from "./geo";
-import { setLanguage, t, TextKey, translationName } from "./i18n";
+import { hasText, setLanguage, t, TextKey, translationName } from "./i18n";
 import {
   Badge,
   celsiusToFahrenheit,
@@ -26,8 +26,9 @@ import {
   relativeHumidity,
 } from "./metar";
 import { describeRemarks } from "./remarks";
-import { loadSettings, saveSettings } from "./settings";
+import { loadSettings, saveSettings, Settings } from "./settings";
 import { airportIdent, airportName, Position, Sim } from "./sim";
+import { isCurrent, isExpired, Taf, TafPeriod } from "./taf";
 import { WeatherPresetWatcher } from "./weather";
 
 interface MetarPageProps extends ComponentProps {
@@ -41,11 +42,14 @@ interface Report {
   nearPosition: boolean;
 }
 
+type Tab = Settings["tab"];
+
 /** Language of the simulator, which the EFB keeps in its page. navigator.language is always English. */
 const simLanguage = (): string => document.documentElement.lang;
 
 const RUNWAY_FILTERS_FT = [0, 1000, 2000, 3000, 5000];
 const MAX_NEARBY = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
 /** More than a scroll bar, so that its appearing and disappearing cannot cause endless redrawing. */
 const DIAGRAM_TOLERANCE_PX = 20;
 
@@ -77,6 +81,33 @@ function element(tag: string, className: string, text = ""): HTMLElement {
   return el;
 }
 
+const pad = (n: number): string => (n < 10 ? `0${n}` : String(n));
+
+/** For example "06:00". With `after`, midnight at the end of that day is "24:00". */
+function clock(date: Date, after?: Date): string {
+  const isMidnight = date.getUTCHours() === 0 && date.getUTCMinutes() === 0;
+  if (after && isMidnight && date.getTime() - after.getTime() <= DAY_MS) return "24:00";
+  return `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
+}
+
+/** Number of the day since 1970, in UTC. */
+const dayNumber = (date: Date): number => Math.floor(date.getTime() / DAY_MS);
+
+function timeSpan(from: Date, to: Date): string {
+  const end = clock(to, from);
+  const isOtherDay = end !== "24:00" && dayNumber(to) !== dayNumber(from);
+  return `${clock(from)} - ${end}${isOtherDay ? ` (${to.getUTCDate()})` : ""}`;
+}
+
+const observedText = (date: Date): string => t("value.observed", { time: `${clock(date)}Z`, day: date.getUTCDate() });
+
+function badgeElement({ label, background, color }: Badge): HTMLElement {
+  const el = element("div", "badge", label);
+  el.style.backgroundColor = background;
+  el.style.color = color;
+  return el;
+}
+
 function fillTable(container: HTMLElement, rows: [string, string][]): void {
   container.innerHTML = "";
   for (const [label, value] of rows) {
@@ -97,6 +128,11 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly rawMetar = Subject.create("");
   private readonly title = Subject.create("");
   private readonly presetWarning = Subject.create("");
+  private readonly rawTaf = Subject.create("");
+  private readonly tafPresetWarning = Subject.create("");
+  private readonly metarTabActive = Subject.create(false);
+  private readonly tafTabActive = Subject.create(false);
+  private readonly tabHidden = Subject.create(false);
 
   private readonly tempLabel = Subject.create("");
   private readonly qnhLabel = Subject.create("");
@@ -109,6 +145,12 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly nearbyRef = FSComponent.createRef<HTMLDivElement>();
   private readonly nearbyListRef = FSComponent.createRef<HTMLDivElement>();
   private readonly badgesRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly metarTabRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly tafTabRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly tafWarningRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly tafContentRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly tafValuesRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly tafPeriodsRef = FSComponent.createRef<HTMLDivElement>();
   private readonly metarRef = FSComponent.createRef<HTMLDivElement>();
   private readonly metarHeaderRef = FSComponent.createRef<HTMLDivElement>();
   private readonly detailsRef = FSComponent.createRef<HTMLDivElement>();
@@ -120,6 +162,12 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly frequencyTableRef = FSComponent.createRef<HTMLDivElement>();
 
   private report: Report | null = null;
+  private taf: Taf | null = null;
+  private tafMinute = 0;
+  /** What the status line says about the report of each tab, e.g. which station it comes from. */
+  private readonly notices: Record<Tab, string> = { metar: "", taf: "" };
+  /** Progress or error of a request, which concerns both tabs. */
+  private message = "";
   private weatherPreset?: WeatherPresetWatcher;
   private rootNode?: VNode;
   private checkTimer?: number;
@@ -172,6 +220,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
       this.rebuild();
       return;
     }
+    if (this.taf && Math.floor(Date.now() / 60000) !== this.tafMinute) this.renderTaf(); // marks the current period
     const width = this.diagramRef.instance.clientWidth;
     if (width > 0 && (width < this.diagramWidth || width > this.diagramWidth + DIAGRAM_TOLERANCE_PX)) {
       this.drawDiagram();
@@ -193,6 +242,8 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly showPresetWarning = (name: string | null): void => {
     this.presetWarning.set(name === null ? "" : t("warning.preset", { name }));
     this.metarRef.instance.classList.toggle("no-live-weather", name !== null);
+    this.tafPresetWarning.set(name === null ? "" : t("warning.presetTaf", { name }));
+    this.tafWarningRef.instance.style.display = name === null ? "none" : "block";
   };
 
   private updateCollapsed(): void {
@@ -210,19 +261,47 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private show(section: "report" | "nearby"): void {
     this.reportRef.instance.style.display = section === "report" ? "block" : "none";
     this.nearbyRef.instance.style.display = section === "nearby" ? "block" : "none";
+    const { tab } = this.settings;
+    this.metarTabActive.set(section === "report" && tab === "metar");
+    this.tafTabActive.set(section === "report" && tab === "taf");
+    this.metarTabRef.instance.style.display = tab === "metar" ? "block" : "none";
+    this.tafTabRef.instance.style.display = tab === "taf" ? "block" : "none";
+    this.reportRef.instance.classList.toggle("shows-taf", tab === "taf"); // hides what only belongs to the METAR
   }
 
-  /** Runs a request, showing its progress and errors in the status line. */
+  /** Also leads back from the list of nearby airports. */
+  private selectTab(tab: Tab): void {
+    this.settings.tab = tab;
+    saveSettings(this.settings);
+    this.show("report");
+    this.showStatus();
+  }
+
+  private showStatus(): void {
+    this.status.set(this.message || this.notices[this.settings.tab]);
+  }
+
+  private setMessage(message: string): void {
+    this.message = message;
+    this.showStatus();
+  }
+
+  private setNotice(tab: Tab, notice: string): void {
+    this.notices[tab] = notice;
+    this.showStatus();
+  }
+
+  /** Runs a request, showing its progress, its result and errors in the status line. */
   private async run(message: string, action: (isCurrent: () => boolean) => Promise<string>): Promise<void> {
     const id = ++this.requestId;
     const isCurrent = (): boolean => id === this.requestId;
-    this.status.set(message);
+    this.setMessage(message);
     try {
       const result = await action(isCurrent);
-      if (isCurrent()) this.status.set(result);
+      if (isCurrent()) this.setMessage(result);
     } catch (e) {
       console.error("METAR:", e);
-      if (isCurrent()) this.status.set(t("status.error", { message: String(e) }));
+      if (isCurrent()) this.setMessage(t("status.error", { message: String(e) }));
     }
   }
 
@@ -243,7 +322,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly search = (): void => {
     const ident = this.query.get().trim().toUpperCase();
     if (ident.length < 3) {
-      this.status.set(t("status.enterIcao"));
+      this.setMessage(t("status.enterIcao"));
       return;
     }
     this.loadAirport(ident);
@@ -269,9 +348,11 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
       if (isCurrent()) {
         this.remember({ type: "airport", ident });
         this.setReport(raw, airport, false);
+        const station = parseMetar(raw).icao;
+        this.setNotice("metar", station === ident ? "" : t("status.otherStation", { ident, station }));
+        this.loadTaf(isCurrent, airport, ident);
       }
-      const station = parseMetar(raw).icao;
-      return station === ident ? "" : t("status.otherStation", { ident, station });
+      return "";
     });
   }
 
@@ -284,10 +365,34 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
       if (isCurrent()) {
         this.remember({ type: "position" });
         this.setReport(raw, nearest, true);
+        this.setNotice("metar", t("status.positionStation", { station: parseMetar(raw).icao }));
+        this.loadTaf(isCurrent, pos);
       }
-      return t("status.positionStation", { station: parseMetar(raw).icao });
+      return "";
     });
   };
+
+  /** Follows the METAR, which does not have to wait for it. Without `ident`, the TAF is for the position. */
+  private async loadTaf(isLatest: () => boolean, pos: Position, ident?: string): Promise<void> {
+    this.taf = null;
+    this.renderTaf();
+    this.setNotice("taf", t("status.loadingTaf"));
+    let notice: string;
+    try {
+      const taf = await this.sim.taf(pos, ident);
+      if (!isLatest()) return;
+      this.taf = taf;
+      if (!taf) notice = t("status.noTaf");
+      else if (!ident) notice = t("status.positionTafStation", { station: taf.icao });
+      else notice = taf.icao === ident ? "" : t("status.otherTafStation", { ident, station: taf.icao });
+      this.renderTaf();
+    } catch (e) {
+      console.error("METAR: TAF", e);
+      if (!isLatest()) return;
+      notice = t("status.error", { message: String(e) });
+    }
+    this.setNotice("taf", notice);
+  }
 
   private readonly loadNearby = (): void => {
     this.run(t("status.searchingNearby"), async (isCurrent) => {
@@ -338,7 +443,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private renderReport(): void {
     if (!this.report) return;
     const { raw, metar, airport, nearPosition } = this.report;
-    const { celsius, hpa, showDensityAltitude } = this.settings;
+    const { hpa, showDensityAltitude } = this.settings;
 
     this.rawMetar.set(raw);
     const { observed, supplementary } = describeMetar(raw);
@@ -358,18 +463,13 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
 
     const badges = this.badgesRef.instance;
     badges.innerHTML = "";
-    [flightCategory(metar), colourState(metar)].forEach((b: Badge) => {
-      const el = element("div", "badge", b.label);
-      el.style.backgroundColor = b.background;
-      el.style.color = b.color;
-      badges.appendChild(el);
-    });
+    [flightCategory(metar), colourState(metar)].forEach((b) => badges.appendChild(badgeElement(b)));
 
     this.drawDiagram();
 
     const values: [string, string][] = [];
     const frequencies: [string, string][] = [];
-    const temp = (c: number): string => (celsius ? `${c}°C` : `${Math.round(celsiusToFahrenheit(c))}°F`);
+    const temp = this.temperatureText;
     if (metar.time) values.push([t("label.observed"), t("value.observed", { time: metar.time, day: metar.day || "" })]);
     if (metar.wind) values.push([t("label.wind"), capitalize(windText(metar.wind))]);
     if (metar.visibility) values.push([t("label.visibility"), metar.visibility.text]);
@@ -403,6 +503,75 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.frequenciesRef.instance.style.display = frequencies.length ? "block" : "none";
   }
 
+  private readonly temperatureText = (c: number): string =>
+    this.settings.celsius ? `${c}°C` : `${Math.round(celsiusToFahrenheit(c))}°F`;
+
+  private renderTaf(): void {
+    const now = new Date();
+    this.tafMinute = Math.floor(now.getTime() / 60000);
+    if (this.taf && isExpired(this.taf, now)) {
+      this.taf = null;
+      this.setNotice("taf", t("status.noTaf"));
+    }
+    this.tafContentRef.instance.style.display = this.taf ? "block" : "none";
+    if (!this.taf) return;
+    const { raw, issued, to, maxima, minima, periods } = this.taf;
+
+    const temperatures = (list: Taf["maxima"]): string =>
+      list.map(({ tempC, time }) => `${this.temperatureText(tempC)}, ${observedText(time)}`).join("; ");
+    const values: [string, string][] = [
+      [t("label.issued"), observedText(issued)],
+      [t("label.valid"), observedText(to)],
+    ];
+    if (maxima.length) values.push([t("label.tempMax"), temperatures(maxima)]);
+    if (minima.length) values.push([t("label.tempMin"), temperatures(minima)]);
+    fillTable(this.tafValuesRef.instance, values);
+
+    const container = this.tafPeriodsRef.instance;
+    container.innerHTML = "";
+    let day = -1;
+    for (const period of periods) {
+      if (dayNumber(period.from) !== day) {
+        day = dayNumber(period.from);
+        const key = (["taf.today", "taf.tomorrow"] as const)[day - dayNumber(now)] || "taf.day";
+        container.appendChild(element("div", "details-heading", t(key, { day: period.from.getUTCDate() })));
+      }
+      container.appendChild(this.periodElement(period, now));
+    }
+    // Each change begins a line, as in printed TAFs
+    this.rawTaf.set(raw.trim().replace(/\s+(?=(FM\d{6}|BECMG|INTER|PROB\d\d|TEMPO)\b)/g, "\n").replace(/(PROB\d\d)\n/g, "$1 "));
+  }
+
+  private periodElement(period: TafPeriod, now: Date): HTMLElement {
+    const { from, to, changeUntil, conditions, category } = period;
+    const { wind, visibility, weather, clouds, noClouds, shear } = conditions;
+    const current = isCurrent(period, now);
+    const row = element("div", `period${period.prevailing ? "" : " deviation"}${current ? " current" : ""}`);
+
+    const header = row.appendChild(element("div", "period-header"));
+    header.appendChild(element("div", "period-time", timeSpan(from, to)));
+    if (current) header.appendChild(element("div", "period-now", t("taf.now")));
+    const kind = [
+      period.probability === null ? "" : t("taf.probability", { probability: period.probability }),
+      period.temporary ? t("taf.temporary") : "",
+      changeUntil && now < changeUntil ? t("taf.changing", { time: clock(changeUntil, from) }) : "",
+    ].filter(Boolean);
+    header.appendChild(element("div", "period-kind", capitalize(kind.join(", "))));
+    if (category) header.appendChild(badgeElement(category));
+
+    const values: [string, string][] = [];
+    if (wind) values.push([t("label.wind"), capitalize(windText(wind))]);
+    if (visibility) values.push([t("label.visibility"), visibility.text]);
+    if (weather && weather.length) values.push([t("label.conditions"), capitalize(weatherText(weather))]);
+    // Lines only break between the layers
+    const layers = (clouds || []).map((layer) => cloudText(layer).replace(/ /g, "\u00a0"));
+    if (layers.length) values.push([t("label.clouds"), layers.join(", ")]);
+    else if (noClouds && hasText(`fixed.${noClouds}`)) values.push([t("label.clouds"), capitalize(t(`fixed.${noClouds}` as TextKey))]);
+    if (shear) values.push([t("label.windShear"), t("value.windShear", { wind: windText(shear.wind), height: shear.height })]);
+    fillTable(row.appendChild(element("div", "values")), values);
+    return row;
+  }
+
   private updateSettingLabels(): void {
     this.tempLabel.set(this.settings.celsius ? "°C" : "°F");
     this.qnhLabel.set(this.settings.hpa ? "hPa" : "inHg");
@@ -416,6 +585,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     saveSettings(this.settings);
     this.updateSettingLabels();
     this.renderReport();
+    this.renderTaf();
   }
 
   private readonly nextRunwayFilter = (): void => {
@@ -465,32 +635,46 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
           </div>
           <div class="status">{this.status}</div>
         </div>
+        <div class="tabs">
+          <TabSelector tabName="METAR" active={this.metarTabActive} hidden={this.tabHidden} callback={(): void => this.selectTab("metar")} />
+          <TabSelector tabName="TAF" active={this.tafTabActive} hidden={this.tabHidden} callback={(): void => this.selectTab("taf")} />
+        </div>
 
         <div class="section report" ref={this.reportRef}>
           <div class="report-header">
             <div class="report-title">{this.title}</div>
             <div class="badges" ref={this.badgesRef} />
           </div>
-          <div class="metar" ref={this.metarRef}>
-            <div class="metar-header" ref={this.metarHeaderRef}>
-              <div class="metar-text">
-                <div class="raw">{this.rawMetar}</div>
-                <div class="preset-warning">{this.presetWarning}</div>
+          <div class="metar-tab" ref={this.metarTabRef}>
+            <div class="metar" ref={this.metarRef}>
+              <div class="metar-header" ref={this.metarHeaderRef}>
+                <div class="metar-text">
+                  <div class="raw">{this.rawMetar}</div>
+                  <div class="preset-warning">{this.presetWarning}</div>
+                </div>
+                <div class="arrow" />
               </div>
-              <div class="arrow" />
+              <div class="details" ref={this.detailsRef} />
             </div>
-            <div class="details" ref={this.detailsRef} />
-          </div>
-          <div class="diagram" ref={this.diagramRef}>
-            <canvas ref={this.canvasRef} />
-          </div>
-          <div class="values" ref={this.valuesRef} />
-          <div class="frequencies" style="display: none" ref={this.frequenciesRef}>
-            <div class="frequencies-header" ref={this.frequenciesHeaderRef}>
-              <div class="frequencies-title">{t("heading.frequencies")}</div>
-              <div class="arrow" />
+            <div class="diagram" ref={this.diagramRef}>
+              <canvas ref={this.canvasRef} />
             </div>
-            <div class="frequency-table" ref={this.frequencyTableRef} />
+            <div class="values" ref={this.valuesRef} />
+            <div class="frequencies" style="display: none" ref={this.frequenciesRef}>
+              <div class="frequencies-header" ref={this.frequenciesHeaderRef}>
+                <div class="frequencies-title">{t("heading.frequencies")}</div>
+                <div class="arrow" />
+              </div>
+              <div class="frequency-table" ref={this.frequencyTableRef} />
+            </div>
+          </div>
+          <div ref={this.tafTabRef}>
+            <div class="taf-warning" style="display: none" ref={this.tafWarningRef}>{this.tafPresetWarning}</div>
+            <div style="display: none" ref={this.tafContentRef}>
+              <div class="values" ref={this.tafValuesRef} />
+              <div ref={this.tafPeriodsRef} />
+              <div class="raw taf-raw">{this.rawTaf}</div>
+            </div>
           </div>
           <div class="settings">
             <div class="version">{`v${version}`}</div>
@@ -502,12 +686,14 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
               callback={(): void => this.changeSettings(() => (this.settings.celsius = !this.settings.celsius))}
             />
             <TTButton
+              class="only-metar"
               format={asWritten}
               key={this.qnhLabel}
               type="secondary"
               callback={(): void => this.changeSettings(() => (this.settings.hpa = !this.settings.hpa))}
             />
             <TTButton
+              class="only-metar"
               format={asWritten}
               key={this.daLabel}
               type="secondary"

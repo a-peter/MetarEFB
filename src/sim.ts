@@ -12,11 +12,15 @@ import {
   NearestIcaoSearchSessionDataType,
 } from "@microsoft/msfs-sdk";
 import { distanceNm } from "./geo";
+import { isExpired, parseTaf, Taf } from "./taf";
 
 export interface Position {
   lat: number;
   lon: number;
 }
+
+/** How many airports are asked for their TAF at the same time. */
+const TAF_REQUESTS = 10;
 
 const icaoKey = (icao: IcaoValue): string => `${icao.type}|${icao.region}|${icao.airport}|${icao.ident}`;
 
@@ -25,6 +29,7 @@ export class Sim {
   private readonly loader: FacilityLoader;
   private session?: Promise<NearestAirportSearchSession<NearestIcaoSearchSessionDataType.Struct>>;
   private readonly nearestIcaos = new Map<string, IcaoValue>();
+  private lastSearch: Promise<unknown> = Promise.resolve();
 
   constructor(bus: EventBus) {
     this.loader = new FacilityLoader(FacilityRepository.getRepository(bus));
@@ -50,7 +55,14 @@ export class Sim {
   }
 
   /** Airports with at least one runway, nearest first. */
-  async nearestAirports(pos: Position, maxItems: number): Promise<AirportFacility[]> {
+  nearestAirports(pos: Position, maxItems: number): Promise<AirportFacility[]> {
+    // One after the other, because all searches share a session
+    const search = this.lastSearch.then(() => this.searchNearestAirports(pos, maxItems));
+    this.lastSearch = search.catch(() => undefined);
+    return search;
+  }
+
+  private async searchNearestAirports(pos: Position, maxItems: number): Promise<AirportFacility[]> {
     if (!this.session) {
       this.session = this.loader.startNearestSearchSessionWithIcaoStructs(FacilitySearchType.Airport).then((s) => {
         s.setAirportFilter(
@@ -85,6 +97,28 @@ export class Sim {
     const own = ident ? await this.loader.getMetar(ident) : undefined;
     const metar = own || (await this.loader.searchMetar(pos.lat, pos.lon));
     return metar ? metar.metarString : null;
+  }
+
+  /** Valid TAF of the given station, else the closest one to the given position. */
+  async taf(pos: Position, ident?: string): Promise<Taf | null> {
+    // The simulator keeps outdated TAFs, some are many days old. Like the METARs, they follow the real time.
+    const now = new Date();
+    const valid = (raw?: { tafString: string }): Taf | null => {
+      const taf = raw ? parseTaf(raw.tafString, now) : null;
+      return taf && !isExpired(taf, now) ? taf : null;
+    };
+    const own = ident ? valid(await this.loader.getTaf(ident)) : null;
+    const closest = own || valid(await this.loader.searchTaf(pos.lat, pos.lon));
+    if (closest) return closest;
+
+    // The simulator only finds the closest station, so ask the airports around. Only those with a regular ICAO code have a TAF.
+    const idents = (await this.nearestAirports(pos, 200)).map(airportIdent).filter((i) => /^[A-Z]{4}$/.test(i));
+    for (let i = 0; i < idents.length; i += TAF_REQUESTS) {
+      const tafs = await Promise.all(idents.slice(i, i + TAF_REQUESTS).map((id) => this.loader.getTaf(id)));
+      const found = tafs.map(valid).filter((taf) => taf !== null)[0];
+      if (found) return found;
+    }
+    return null;
   }
 }
 

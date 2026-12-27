@@ -6,12 +6,12 @@ import { build } from "esbuild";
 import { ROOT } from "./config.mjs";
 
 const { outputFiles } = await build({
-  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./remarks"; export * from "./i18n"; export * from "./locales"; export * from "./runways";', resolveDir: path.join(ROOT, "src") },
+  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./remarks"; export * from "./i18n"; export * from "./locales"; export * from "./runways"; export * from "./taf";', resolveDir: path.join(ROOT, "src") },
   bundle: true,
   format: "esm",
   write: false,
 });
-const { cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS } = await import(
+const { cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS, parseTaf, isCurrent, isExpired } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -324,6 +324,51 @@ assert.equal(meaning("+TS"), "Heavy thunderstorm");
 assert.equal(meaning("-UP"), "Light unknown precipitation");
 assert.equal(windText(parseMetar("XXXX VRB03KT").wind), "variable / 3 kt");
 assert.equal(windText(parseMetar("XXXX 00000KT").wind), "calm");
+
+// TAFs, as the simulator delivered them on 27 December 2026.
+{
+  const now = new Date("2026-12-27T15:36:00Z");
+  const iso = (date) => date.toISOString().slice(8, 16).replace("T", " ");
+  const row = (p) => [iso(p.from), iso(p.to), p.prevailing ? "" : `${p.temporary ? "TEMPO" : ""}${p.probability || ""}`, p.category && p.category.label].join("|");
+
+  let taf = parseTaf("TAF EDDF 271100Z 2712/2818 23007KT 9999 SCT015 BKN025 BECMG 2712/2714 SCT030 BECMG 2721/2724 BKN025 BECMG 2801/2803 23013KT TEMPO 2803/2809 RA BKN014 PROB40 TEMPO 2805/2815 26015G25KT", now);
+  assert.deepEqual([taf.icao, iso(taf.issued), iso(taf.from), iso(taf.to)], ["EDDF", "27 11:00", "27 12:00", "28 18:00"]);
+  assert.deepEqual(taf.periods.map(row), [
+    "27 12:00|27 21:00||VFR", // replaces the first line, which would end when it begins
+    "27 21:00|28 01:00||MVFR",
+    "28 01:00|28 18:00||MVFR",
+    "28 03:00|28 09:00|TEMPO|MVFR",
+    "28 05:00|28 15:00|TEMPO40|", // only wind
+  ]);
+  assert.deepEqual(taf.periods[0].conditions.clouds, [{ code: "SCT", height: 3000 }]);
+  assert.equal(iso(taf.periods[1].changeUntil), "28 00:00"); // hour 24
+  const last = taf.periods[2].conditions; // wind from this change, the rest from earlier ones
+  assert.deepEqual([last.wind.speed, last.visibility.meters, last.clouds[0].height], [13, 9999, 2500]);
+  assert.deepEqual(taf.periods.map((p) => isCurrent(p, now)), [true, false, false, false, false]);
+  assert.equal(isExpired(taf, now), false);
+
+  taf = parseTaf("TAF KJFK 271432Z 2715/2818 VRB04KT P6SM FEW010 BKN150 BKN250 FM271600 VRB05KT P6SM SCT080 FM280500 04012G25KT P6SM OVC030 TEMPO 2805/2808 5SM -RA BKN020 FM280800 04023G33KT 1 1/2SM -RA BR SCT008 OVC020 WS020/04045KT FM281000 03025G40KT 3SM -RA BR OVC008", now);
+  assert.deepEqual(taf.periods.map(row), [
+    "27 15:00|27 16:00||VFR", "27 16:00|28 05:00||VFR", "28 05:00|28 08:00||MVFR", "28 05:00|28 08:00|TEMPO|MVFR",
+    "28 08:00|28 10:00||IFR", "28 10:00|28 18:00||IFR",
+  ]);
+  assert.deepEqual([taf.periods[4].conditions.shear.height, taf.periods[4].conditions.shear.wind.speed], [2000, 45]);
+  assert.equal(taf.periods[4].conditions.visibility.miles, 1.5);
+  assert.equal(taf.periods[5].conditions.shear, null); // FM replaces everything
+  assert.deepEqual(taf.periods[5].conditions.weather, ["-RA", "BR"]);
+
+  taf = parseTaf("TAF AMD LOWI 271302Z 2713/2812 VRB04KT 4000 -RA BKN030 TX05/2812Z TNM01/2802Z BECMG 2714/2716 CAVOK PROB30 2802/2808 0400 FZFG VV001 BECMG 2809/2811 9999 NSW NSC", now);
+  assert.deepEqual([taf.maxima[0].tempC, taf.minima[0].tempC, iso(taf.minima[0].time)], [5, -1, "28 02:00"]);
+  assert.deepEqual(taf.periods.map(row), ["27 13:00|27 14:00||IFR", "27 14:00|28 09:00||VFR", "28 02:00|28 08:00|30|LIFR", "28 09:00|28 12:00||VFR"]);
+  assert.deepEqual([taf.periods[1].conditions.weather, taf.periods[1].conditions.clouds], [[], []]); // CAVOK ends both
+  assert.deepEqual([taf.periods[3].conditions.weather, taf.periods[3].conditions.noClouds], [["NSW"], "NSC"]);
+
+  // An old TAF belongs to the past, also across the turn of the year. Cancelled and empty ones are none.
+  assert.ok(isExpired(parseTaf("TAF ETNH 170824Z 1709/1718 22006KT 9000 -RA BKN010", now), now));
+  taf = parseTaf("TAF EDDH 312300Z 0100/0206 22006KT 9999 SCT030", new Date("2026-12-31T23:30:00Z"));
+  assert.deepEqual([taf.from.toISOString(), taf.to.toISOString()], ["2027-01-01T00:00:00.000Z", "2027-01-02T06:00:00.000Z"]);
+  assert.deepEqual(["", "TAF EDDH 271100Z NIL", "TAF AMD EDDH 271300Z 2713/2818 CNL"].map((raw) => parseTaf(raw, now)), [null, null, null]);
+}
 
 // Language selection and the German texts.
 assert.deepEqual(["de-DE", "de-DE", "xx-XX", "", "de"].map(setLanguage), [true, false, true, false, true]);

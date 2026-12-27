@@ -90,6 +90,22 @@
   color: #ffc861;
 }
 
+.ape42-metar-page .tabs {
+  display: flex;
+  flex-direction: row;
+  margin: 0.2em 0 0.7em;
+  border-bottom: 1px solid #4a5468;
+}
+
+.ape42-metar-page .tabs .tab-selector {
+  min-width: 5em;
+}
+
+.ape42-metar-page .shows-taf .badges,
+.ape42-metar-page .shows-taf .only-metar {
+  display: none;
+}
+
 .ape42-metar-page .report-title {
   flex: 1 1 0;
   font-size: 1.3em;
@@ -234,6 +250,75 @@
   flex: 1 1 0;
 }
 
+.ape42-metar-page .taf-warning {
+  margin-top: 0.6em;
+  padding: 0.5em;
+  background-color: #7a1f24;
+  color: #ffd9a0;
+}
+
+.ape42-metar-page .period {
+  margin: 0.3em 0;
+  padding: 0.3em 0.5em;
+  border-left: 0.3em solid transparent;
+  background-color: #2a303c;
+}
+
+/* Deviations belong to the prevailing conditions above them */
+.ape42-metar-page .deviation {
+  margin-left: 1.5em;
+}
+
+/* The word "Now" says the same as this frame */
+.ape42-metar-page .period.current {
+  border-left-color: #ffffff;
+  background-color: #3a4354;
+}
+
+.ape42-metar-page .period-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.ape42-metar-page .period-time {
+  font-weight: bold;
+}
+
+.ape42-metar-page .period-now {
+  margin-left: 0.6em;
+  padding: 0 0.5em;
+  border-radius: 0.3em;
+  background-color: #ffffff;
+  color: #1b1f27;
+  font-weight: bold;
+}
+
+.ape42-metar-page .period-kind {
+  flex: 1 1 0;
+  margin-left: 0.6em;
+  color: #ffc861;
+}
+
+.ape42-metar-page .period .badge {
+  padding: 0 0.6em;
+}
+
+.ape42-metar-page .period .values {
+  margin-top: 0.2em;
+}
+
+.ape42-metar-page .period .value-row {
+  border-bottom: none;
+}
+
+.ape42-metar-page .taf-raw {
+  margin: 0.6em 0;
+  padding: 0.5em;
+  background-color: #2a303c;
+  white-space: pre-wrap;
+}
+
 .ape42-metar-page .nearby-row {
   margin-bottom: 0.4em;
   padding: 0.6em 0.8em;
@@ -282,7 +367,7 @@
     clear: both;
   }
 
-  .ape42-metar-page .values {
+  .ape42-metar-page .metar-tab .values {
     float: left;
     width: 49%;
   }
@@ -292,7 +377,7 @@
     width: 49%;
   }
 
-  .ape42-metar-page .value-row {
+  .ape42-metar-page .metar-tab .value-row {
     width: 100%;
   }
 

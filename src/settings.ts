@@ -1,6 +1,7 @@
 import { DataStore } from "@microsoft/msfs-sdk";
 
 export interface Settings {
+  tab: "metar" | "taf";
   celsius: boolean;
   hpa: boolean;
   showDensityAltitude: boolean;
@@ -16,6 +17,7 @@ export interface Settings {
 
 const KEY = "ape42-metar-settings";
 const DEFAULTS: Settings = {
+  tab: "metar",
   celsius: true,
   hpa: true,
   showDensityAltitude: true,

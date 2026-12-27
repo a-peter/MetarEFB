@@ -1,7 +1,8 @@
 # METAR for the MSFS 2024 EFB
 
 The Metar2 Flow Pro widget as an app for the default tablet (EFB) of Microsoft Flight Simulator 2024. It shows the METAR of an
-airport, of the current position or of a nearby airport, with wind, runways, clouds and derived values.
+airport, of the current position or of a nearby airport, with wind, runways, clouds and derived values. A second tab shows the
+forecast (TAF), divided into periods with the flight category of each.
 All data comes from the simulator; no internet service is used.
 
 ## Installation
@@ -29,7 +30,7 @@ Run `npm install` once.
 | `npm run build` | Type check and write the package to `dist/ape42-efb-metar` |
 | `npm run dev` | Watch `src/` and push every change into the EFB of the running simulator |
 | `npm run check` | Type check only (`dev` does not check types) |
-| `npm test` | Check the METAR parser, the runway map and the translations |
+| `npm test` | Check the METAR and TAF parsers, the runway map and the translations |
 
 To use a local build, copy or link `dist/ape42-efb-metar` into the `Community` folder and restart the simulator.
 
@@ -57,7 +58,8 @@ This also works if the package is not installed. The page is replaced in place a
 | `src/diagram.ts` | Canvas: runway map, wind, clouds |
 | `src/runways.ts` | Positions of runways and labels on the map |
 | `src/metar.ts` | METAR parser and calculations |
-| `src/sim.ts` | Airports, METARs and position from the simulator |
+| `src/taf.ts` | TAF parser |
+| `src/sim.ts` | Airports, METARs, TAFs and position from the simulator |
 | `src/describe.ts` | Plain text for the METAR codes |
 | `src/i18n.ts`, `src/locales/` | Languages, see [TRANSLATING.md](TRANSLATING.md) |
 | `src/weather.ts` | Detects whether a weather preset is active |

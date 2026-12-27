@@ -97,6 +97,10 @@ export function windText({ degrees, speed, gusts, from, to }: Wind): string {
   return text;
 }
 
+/** Weather of a TAF such as ["-RA", "BR"] in words; unknown groups are shown as they are. */
+export const weatherText = (groups: string[]): string =>
+  groups.map((group) => (hasText(`fixed.${group}`) ? t(`fixed.${group}` as TextKey) : describeCondition(group) || group)).join(", ");
+
 /** Weather, clouds, runway visual range and fixed codes, or null for all other groups. */
 function describeWeather(token: string): string | null {
   const fixed = `fixed.${token}`;
