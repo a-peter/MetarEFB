@@ -2,7 +2,7 @@ METAR APP FOR THE MSFS 2024 EFB
 
 This app for the default tablet (EFB) of Microsoft Flight Simulator 2024 turns the METAR of an airport into a picture you understand at a glance: where the wind comes from, how the runways lie and how high the clouds are. You need no knowledge of METAR codes, because the app also explains the report in plain text.
 
-All data comes from the simulator. The app uses no internet service and needs no account and no other program.
+All weather data comes from the simulator, and the app needs no account and no other program. Only if you want to see your SimBrief flight plan, it connects to simbrief.com.
 
 
 FEATURES
@@ -23,6 +23,12 @@ Airports
 - List of the 10 nearest airports with distance, direction and longest runway, with a filter for the runway length
 - Radio frequencies of the airport, such as ATIS, ground, tower and approach
 - If an airport has no METAR of its own, the app uses the nearest station and tells you which one
+
+Your SimBrief flight plan (optional)
+- Enter your Pilot ID once, and the app shows your latest flight plan in short form
+- Buttons load METAR and TAF of departure, destination and alternate, with the flight category next to them
+- The planned runway is marked on the map, the time of arrival in the TAF of the destination
+- Warning when the planned departure was more than two hours ago
 
 Made for daily use
 - Portrait and landscape layout for the tablet
@@ -49,6 +55,8 @@ GOOD TO KNOW
 
 - The app is for the default EFB of MSFS 2024. It does not work in MSFS 2020.
 - For simulator use only, not for real-world flight planning.
+- The app is not made, endorsed or supported by Navigraph. SimBrief is a registered trademark of Navigraph. Flight plans: Copyright © SimBrief / Navigraph.
+- Your Pilot ID is stored on your computer only and sent to simbrief.com to load the flight plan. You can delete it in the app.
 - The translations have not been checked by native speakers in every language. Corrections are welcome.
 - The same functions are available as a widget for Flow Pro by //42 (Parallel 42), named Metar2.
 

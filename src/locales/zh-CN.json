@@ -12,6 +12,7 @@
   "button.loadPlan": "加载飞行计划",
   "button.save": "保存",
   "button.changePilotId": "更改Pilot ID",
+  "button.deletePilotId": "删除",
 
   "status.enterIcao": "请输入至少3个字符的ICAO代码。",
   "status.loading": "正在加载 {ident} ...",
@@ -72,6 +73,7 @@
   "label.blockFuel": "总油量",
   "label.created": "创建时间",
   "label.route": "航路",
+  "label.plannedRunway": "计划跑道",
   "label.atis": "ATIS",
   "label.awos": "AWOS",
   "label.asos": "ASOS",
@@ -94,6 +96,7 @@
   "taf.tomorrow": "明天（{day}日，UTC）",
   "taf.day": "{day}日（UTC）",
   "taf.now": "现在",
+  "taf.arrival": "到达 {time}",
   "taf.changing": "{time}前逐渐变化",
   "taf.temporary": "短时",
   "taf.probability": "概率{probability}%",

@@ -291,6 +291,28 @@
   margin-left: 0.8em;
 }
 
+.ape42-metar-page .flight-category {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.ape42-metar-page .delete-pilot-id {
+  margin-left: 0.5em;
+}
+
+/* The station, if the METAR is not from the airport itself */
+.ape42-metar-page .flight-station {
+  margin-left: 0.5em;
+  color: #9aa5b8;
+}
+
+.ape42-metar-page .flight-attribution {
+  margin-top: 0.5em;
+  color: #9aa5b8;
+}
+
 .ape42-metar-page .flight-actions {
   display: flex;
   flex-direction: row;
@@ -358,6 +380,15 @@
   border-radius: 0.3em;
   background-color: #ffffff;
   color: #1b1f27;
+  font-weight: bold;
+}
+
+/* Has a frame instead of a filled box, unlike "Now" */
+.ape42-metar-page .period-arrival {
+  margin-left: 0.6em;
+  padding: 0 0.4em;
+  border: 0.1em solid #ffffff;
+  border-radius: 0.3em;
   font-weight: bold;
 }
 

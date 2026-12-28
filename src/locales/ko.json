@@ -12,6 +12,7 @@
   "button.loadPlan": "비행 계획 불러오기",
   "button.save": "저장",
   "button.changePilotId": "Pilot ID 변경",
+  "button.deletePilotId": "삭제",
 
   "status.enterIcao": "3자 이상의 ICAO 코드를 입력하세요.",
   "status.loading": "{ident} 불러오는 중 ...",
@@ -72,6 +73,7 @@
   "label.blockFuel": "블록 연료",
   "label.created": "작성 시각",
   "label.route": "항로",
+  "label.plannedRunway": "예정 활주로",
   "label.atis": "ATIS",
   "label.awos": "AWOS",
   "label.asos": "ASOS",
@@ -94,6 +96,7 @@
   "taf.tomorrow": "내일 ({day}일, UTC)",
   "taf.day": "{day}일 (UTC)",
   "taf.now": "현재",
+  "taf.arrival": "도착 {time}",
   "taf.changing": "{time}까지 점차 변화",
   "taf.temporary": "일시적",
   "taf.probability": "확률 {probability} %",

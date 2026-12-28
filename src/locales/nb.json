@@ -12,6 +12,7 @@
   "button.loadPlan": "Last inn flyplan",
   "button.save": "Lagre",
   "button.changePilotId": "Endre Pilot ID",
+  "button.deletePilotId": "Slett",
 
   "status.enterIcao": "Skriv inn en ICAO-kode med minst 3 tegn.",
   "status.loading": "Laster {ident} ...",
@@ -72,6 +73,7 @@
   "label.blockFuel": "Blokkdrivstoff",
   "label.created": "Opprettet",
   "label.route": "Rute",
+  "label.plannedRunway": "Planlagt bane",
   "label.atis": "ATIS",
   "label.awos": "AWOS",
   "label.asos": "ASOS",
@@ -94,6 +96,7 @@
   "taf.tomorrow": "I morgen (dag {day}, UTC)",
   "taf.day": "Dag {day} (UTC)",
   "taf.now": "Nå",
+  "taf.arrival": "Ankomst {time}",
   "taf.changing": "gradvis innen {time}",
   "taf.temporary": "tidvis",
   "taf.probability": "{probability} % sannsynlighet",

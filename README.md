@@ -5,6 +5,7 @@ airport, of the current position or of a nearby airport, with wind, runways, clo
 forecast (TAF), divided into periods with the flight category of each.
 A third tab shows the latest flight plan of a [SimBrief](https://www.simbrief.com) user in short form, with buttons for the
 weather at departure, destination and alternate. It warns if the planned departure was more than two hours ago.
+With a flight plan, the other tabs mark the planned runway on the map and the time of arrival in the TAF of the destination.
 
 All weather data comes from the simulator. The only internet service is SimBrief: the app sends it the user's Pilot ID, and only
 if one has been entered on the third tab.
@@ -74,6 +75,14 @@ This also works if the package is not installed. The page is replaced in place a
 | `vendor/` | EFB API from the MSFS SDK |
 
 Possible improvements are listed in [IDEAS.md](IDEAS.md).
+
+## SimBrief
+
+This app is not made, endorsed or supported by Navigraph. SimBrief is a registered trademark of Navigraph. The flight plans are
+Copyright © SimBrief / Navigraph.
+
+The Pilot ID is stored on this computer only and sent to simbrief.com to load the flight plan. It can be deleted with "Change
+Pilot ID".
 
 ## License
 

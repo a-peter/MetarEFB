@@ -2,7 +2,7 @@
 import { AirportClass, AirportFacility } from "@microsoft/msfs-sdk";
 import { t } from "./i18n";
 import { CloudLayer, MetarData, Wind } from "./metar";
-import { findFreePlace, layoutRunways, RUNWAY_LABEL_SIZE, RunwayStrip, SURFACE_COLORS } from "./runways";
+import { findFreePlace, layoutRunways, RUNWAY_LABEL_SIZE, RunwayLabel, RunwayStrip, SURFACE_COLORS } from "./runways";
 
 /** Logical drawing size, scaled to the available width. */
 const DIAGRAM_WIDTH = 500;
@@ -44,17 +44,28 @@ function line(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, color: s
   ctx.stroke();
 }
 
-/** `x` and `y` are the upper left corner of the square. */
-function drawRunways(ctx: Ctx, x: number, y: number, strips: RunwayStrip[]): void {
+/** `x` and `y` are the upper left corner of the square. Runways in `planned` get a white frame, their designation a white box. */
+function drawRunways(ctx: Ctx, x: number, y: number, strips: RunwayStrip[], planned: string[]): void {
+  const isPlanned = (label: RunwayLabel): boolean => planned.indexOf(label.text) >= 0;
   ctx.save();
   ctx.translate(x, y);
   // A thin edge sets the dark surfaces off from the background.
-  for (const { start, end, width } of strips) line(ctx, start.x, start.y, end.x, end.y, "#a5b5a5", width + 1.5);
+  for (const { start, end, width, labels } of strips) {
+    const framed = labels.some(isPlanned);
+    line(ctx, start.x, start.y, end.x, end.y, framed ? "#ffffff" : "#a5b5a5", width + (framed ? 5 : 1.5));
+  }
   for (const { start, end, width, surface } of strips) {
     line(ctx, start.x, start.y, end.x, end.y, SURFACE_COLORS[surface] || "#777", width);
   }
   for (const { labels } of strips) {
-    for (const label of labels) text(ctx, label.text, label.x, label.y, RUNWAY_LABEL_SIZE);
+    for (const label of labels) {
+      if (isPlanned(label)) {
+        const width = label.text.length * RUNWAY_LABEL_SIZE * 0.62 + 5;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(label.x - width / 2, label.y - RUNWAY_LABEL_SIZE / 2 - 2, width, RUNWAY_LABEL_SIZE + 3);
+      }
+      text(ctx, label.text, label.x, label.y, RUNWAY_LABEL_SIZE, isPlanned(label) ? "#000000" : "#ffffff");
+    }
   }
   ctx.restore();
 }
@@ -341,6 +352,7 @@ export function drawDiagram(
   displayWidth: number,
   metar: MetarData | null,
   airport: AirportFacility | null,
+  plannedRunways: string[],
 ): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -362,7 +374,7 @@ export function drawDiagram(
 
   if (metar) {
     const strips = airport ? layoutRunways(airport.runways, MAP_SIZE) : [];
-    drawRunways(ctx, left, top, strips);
+    drawRunways(ctx, left, top, strips, plannedRunways);
     if (airport && airport.airportClass === AirportClass.HeliportOnly) drawHelipad(ctx, cx, cy);
     if (metar.wind) {
       const place = findFreePlace(strips, MAP_SIZE, WIND_WIDTH, WIND_HEIGHT);

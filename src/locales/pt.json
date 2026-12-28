@@ -12,6 +12,7 @@
   "button.loadPlan": "Carregar plano de voo",
   "button.save": "Guardar",
   "button.changePilotId": "Alterar Pilot ID",
+  "button.deletePilotId": "Eliminar",
 
   "status.enterIcao": "Introduza um código ICAO com pelo menos 3 caracteres.",
   "status.loading": "A carregar {ident} ...",
@@ -72,6 +73,7 @@
   "label.blockFuel": "Comb. bloco",
   "label.created": "Criado",
   "label.route": "Rota",
+  "label.plannedRunway": "Pista prevista",
   "label.atis": "ATIS",
   "label.awos": "AWOS",
   "label.asos": "ASOS",
@@ -94,6 +96,7 @@
   "taf.tomorrow": "Amanhã (dia {day}, UTC)",
   "taf.day": "Dia {day} (UTC)",
   "taf.now": "Agora",
+  "taf.arrival": "Chegada {time}",
   "taf.changing": "gradualmente até às {time}",
   "taf.temporary": "temporariamente",
   "taf.probability": "probabilidade de {probability} %",

@@ -11,7 +11,7 @@ const { outputFiles } = await build({
   format: "esm",
   write: false,
 });
-const { cloudLine, cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS, parseTaf, isCurrent, isExpired, parseFlightPlan, problemOf, isOutdated } = await import(
+const { cloudLine, cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS, parseTaf, isCurrent, isExpired, parseFlightPlan, problemOf, isOutdated, plannedRunways } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -426,6 +426,10 @@ assert.deepEqual(describeMetar(recent).supplementary, [
   assert.deepEqual([-60, 119, 121].map((m) => isOutdated(plan, later(off, m), false)), [false, false, true]);
   assert.deepEqual([119, 121].map((m) => isOutdated(plan, later(on, m), true)), [false, true]);
   assert.equal(isOutdated(parseFlightPlan({ ...answer, times: {} }), later(on, 9999), false), false);
+
+  assert.deepEqual(["EDDF", "EDDN", "EDDH"].map((i) => plannedRunways(plan, i)), [["25C"], ["28"], []]);
+  const roundTrip = parseFlightPlan({ ...answer, destination: airport("EDDF", "FRANKFURT/MAIN", "7R") });
+  assert.deepEqual(plannedRunways(roundTrip, "EDDF"), ["25C", "07R"]);
 
   // Without the optional parts, and without a flight plan
   const { origin, destination } = answer;

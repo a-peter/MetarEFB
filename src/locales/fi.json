@@ -12,6 +12,7 @@
   "button.loadPlan": "Lataa lentosuunnitelma",
   "button.save": "Tallenna",
   "button.changePilotId": "Vaihda Pilot ID",
+  "button.deletePilotId": "Poista",
 
   "status.enterIcao": "Anna vähintään 3 merkin ICAO-koodi.",
   "status.loading": "Ladataan {ident} ...",
@@ -72,6 +73,7 @@
   "label.blockFuel": "Block-polttoaine",
   "label.created": "Luotu",
   "label.route": "Reitti",
+  "label.plannedRunway": "Suunniteltu kiitotie",
   "label.atis": "ATIS",
   "label.awos": "AWOS",
   "label.asos": "ASOS",
@@ -94,6 +96,7 @@
   "taf.tomorrow": "Huomenna (päivä {day}, UTC)",
   "taf.day": "Päivä {day} (UTC)",
   "taf.now": "Nyt",
+  "taf.arrival": "Saapuminen {time}",
   "taf.changing": "vähitellen, {time} mennessä",
   "taf.temporary": "ajoittain",
   "taf.probability": "todennäköisyys {probability} %",

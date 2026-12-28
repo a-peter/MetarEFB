@@ -12,6 +12,7 @@
   "button.loadPlan": "Ladda färdplan",
   "button.save": "Spara",
   "button.changePilotId": "Ändra Pilot ID",
+  "button.deletePilotId": "Ta bort",
 
   "status.enterIcao": "Ange en ICAO-kod med minst 3 tecken.",
   "status.loading": "Laddar {ident} ...",
@@ -72,6 +73,7 @@
   "label.blockFuel": "Blockbränsle",
   "label.created": "Skapad",
   "label.route": "Rutt",
+  "label.plannedRunway": "Planerad bana",
   "label.atis": "ATIS",
   "label.awos": "AWOS",
   "label.asos": "ASOS",
@@ -94,6 +96,7 @@
   "taf.tomorrow": "I morgon (dag {day}, UTC)",
   "taf.day": "Dag {day} (UTC)",
   "taf.now": "Nu",
+  "taf.arrival": "Ankomst {time}",
   "taf.changing": "gradvis till {time}",
   "taf.temporary": "tidvis",
   "taf.probability": "{probability} % sannolikhet",

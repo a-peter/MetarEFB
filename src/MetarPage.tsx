@@ -28,7 +28,7 @@ import {
 import { describeRemarks } from "./remarks";
 import { loadSettings, saveSettings, Settings } from "./settings";
 import { airportIdent, airportName, Position, Sim } from "./sim";
-import { fetchFlightPlan, FlightPlan, isOutdated, SimBriefError } from "./simbrief";
+import { fetchFlightPlan, FlightPlan, isOutdated, plannedRunways, SimBriefError } from "./simbrief";
 import { isCurrent, isExpired, Taf, TafPeriod } from "./taf";
 import { WeatherPresetWatcher } from "./weather";
 
@@ -55,6 +55,8 @@ const simLanguage = (): string => document.documentElement.lang;
 const RUNWAY_FILTERS_FT = [0, 1000, 2000, 3000, 5000];
 const MAX_NEARBY = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** After this time, the flight categories next to the flight plan are determined anew. */
+const FLIGHT_WEATHER_MS = 5 * 60 * 1000;
 /** More than a scroll bar, so that its appearing and disappearing cannot cause endless redrawing. */
 const DIAGRAM_TOLERANCE_PX = 20;
 
@@ -178,6 +180,13 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly flightRef = FSComponent.createRef<HTMLDivElement>();
   private readonly flightWarningRef = FSComponent.createRef<HTMLDivElement>();
   private readonly flightContentRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly deletePilotIdRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly flightPresetRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly flightCategoryRefs = {
+    origin: FSComponent.createRef<HTMLDivElement>(),
+    destination: FSComponent.createRef<HTMLDivElement>(),
+    alternate: FSComponent.createRef<HTMLDivElement>(),
+  };
   private readonly alternateRef = FSComponent.createRef<HTMLDivElement>();
   private readonly flightValuesRef = FSComponent.createRef<HTMLDivElement>();
   private readonly flightRouteRef = FSComponent.createRef<HTMLDivElement>();
@@ -194,7 +203,10 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private report: Report | null = null;
   private taf: Taf | null = null;
   private tafMinute = 0;
-  private flight: FlightPlan | null = null;
+  private flight: FlightPlan | null = (window.__ape42MetarHot && window.__ape42MetarHot.flight) || null;
+  private flightWeatherId = 0;
+  /** When the flight categories were determined, 0 if not yet. */
+  private flightWeatherTime = 0;
   private flightMinute = 0;
   private flightRequestId = 0;
   private isLoadingFlight = false;
@@ -242,6 +254,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   public destroy(): void {
     this.requestId++;
     this.flightRequestId++;
+    this.flightWeatherId++;
     window.clearInterval(this.checkTimer);
     if (this.weatherPreset) this.weatherPreset.destroy();
     if (this.rootNode) FSComponent.shallowDestroy(this.rootNode);
@@ -252,7 +265,11 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.diagramWidth = this.diagramRef.instance.clientWidth;
     if (this.diagramWidth === 0) return; // hidden, checkSurroundings() draws it later
     const { metar = null, airport = null } = this.report || {};
-    drawDiagram(this.canvasRef.instance, this.diagramWidth, metar, airport);
+    drawDiagram(this.canvasRef.instance, this.diagramWidth, metar, airport, this.plannedRunways(airport));
+  }
+
+  private plannedRunways(airport: AirportFacility | null): string[] {
+    return this.flight && airport ? plannedRunways(this.flight, airportIdent(airport)) : [];
   }
 
   private readonly checkSurroundings = (): void => {
@@ -261,7 +278,10 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
       return;
     }
     if (this.taf && Math.floor(Date.now() / 60000) !== this.tafMinute) this.renderTaf(); // marks the current period
-    if (this.flight && Math.floor(Date.now() / 60000) !== this.flightMinute) this.updateFlightWarning();
+    if (this.flight && Math.floor(Date.now() / 60000) !== this.flightMinute) {
+      this.updateFlightWarning();
+      if (this.settings.tab === "flight") this.updateFlightWeather();
+    }
     const width = this.diagramRef.instance.clientWidth;
     if (width > 0 && (width < this.diagramWidth || width > this.diagramWidth + DIAGRAM_TOLERANCE_PX)) {
       this.drawDiagram();
@@ -285,6 +305,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.metarRef.instance.classList.toggle("no-live-weather", name !== null);
     this.tafPresetWarning.set(name === null ? "" : t("warning.presetTaf", { name }));
     this.tafWarningRef.instance.style.display = name === null ? "none" : "block";
+    this.flightPresetRef.instance.style.display = name === null ? "none" : "block";
   };
 
   private updateCollapsed(): void {
@@ -371,6 +392,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   /** Reloads what the current tab shows. */
   private readonly refreshTab = (): void => {
     if (this.settings.tab !== "flight") this.refresh();
+    else if (this.flight) this.loadFlightWeather(); // only "Load flight plan" replaces the plan
     else if (this.settings.pilotId && !this.isEnteringPilotId) this.loadFlight();
   };
 
@@ -464,6 +486,47 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.isEnteringPilotId = !this.settings.pilotId;
     this.renderFlight();
     if (this.settings.pilotId && !this.flight && !this.isLoadingFlight) this.loadFlight();
+    this.updateFlightWeather();
+  }
+
+  private setFlight(flight: FlightPlan | null): void {
+    this.flight = flight;
+    if (window.__ape42MetarHot) window.__ape42MetarHot.flight = flight || undefined;
+    this.flightWeatherId++;
+    this.flightWeatherTime = 0;
+    for (const role of FLIGHT_ROLES) this.flightCategoryRefs[role].instance.innerHTML = "";
+    this.renderReport(); // marks the planned runway
+    this.renderTaf(); // marks the arrival
+  }
+
+  private updateFlightWeather(): void {
+    if (this.flight && Date.now() - this.flightWeatherTime > FLIGHT_WEATHER_MS) this.loadFlightWeather();
+  }
+
+  /** Shows the flight category of all airports of the flight plan. */
+  private loadFlightWeather(): void {
+    const { flight } = this;
+    if (!flight) return;
+    const id = ++this.flightWeatherId;
+    this.flightWeatherTime = Date.now();
+    FLIGHT_ROLES.forEach(async (role) => {
+      const planned = flight[role];
+      if (!planned) return;
+      let raw: string | null = null;
+      try {
+        const airport = await this.sim.findAirport(planned.ident);
+        raw = airport && (await this.sim.metar(airport, planned.ident));
+      } catch (e) {
+        console.error("METAR: flight category", e);
+      }
+      if (id !== this.flightWeatherId) return;
+      const container = this.flightCategoryRefs[role].instance;
+      container.innerHTML = "";
+      if (!raw) return;
+      const metar = parseMetar(raw);
+      if (metar.icao !== planned.ident) container.appendChild(element("div", "flight-station", metar.icao));
+      container.appendChild(badgeElement(flightCategory(metar)));
+    });
   }
 
   private readonly changePilotId = (): void => {
@@ -473,13 +536,28 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.renderFlight();
   };
 
+  private readonly deletePilotId = (): void => {
+    this.flightRequestId++; // drops the answer to a running request
+    this.isLoadingFlight = false;
+    this.settings.pilotId = "";
+    saveSettings(this.settings);
+    this.pilotIdInput.set("");
+    this.setFlight(null);
+    this.setNotice("flight", "");
+    this.renderFlight();
+  };
+
   private readonly savePilotId = (): void => {
     const pilotId = this.pilotIdInput.get().trim();
+    if (!pilotId && this.settings.pilotId) {
+      this.deletePilotId();
+      return;
+    }
     if (!/^\d+$/.test(pilotId)) {
       this.setNotice("flight", t("status.invalidPilotId"));
       return;
     }
-    if (pilotId !== this.settings.pilotId) this.flight = null;
+    if (pilotId !== this.settings.pilotId) this.setFlight(null);
     this.settings.pilotId = pilotId;
     saveSettings(this.settings);
     this.isEnteringPilotId = false;
@@ -502,7 +580,8 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     try {
       const flight = await fetchFlightPlan(this.settings.pilotId);
       if (id !== this.flightRequestId) return;
-      this.flight = flight;
+      this.setFlight(flight);
+      this.loadFlightWeather();
     } catch (e) {
       if (id !== this.flightRequestId) return;
       const { problem } = e as SimBriefError;
@@ -520,6 +599,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private renderFlight(): void {
     this.pilotIdRef.instance.style.display = this.isEnteringPilotId ? "block" : "none";
     this.flightRef.instance.style.display = this.isEnteringPilotId ? "none" : "block";
+    this.deletePilotIdRef.instance.style.display = this.settings.pilotId ? "" : "none";
     this.flightContentRef.instance.style.display = this.flight ? "block" : "none";
     if (!this.flight) return;
     const { flight } = this;
@@ -664,6 +744,8 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     }
     if (airport) {
       const elevation = metersToFeet(airport.altitude);
+      const planned = this.plannedRunways(airport);
+      if (planned.length) values.push([t("label.plannedRunway"), planned.join(", ")]);
       values.push([t("label.elevation"), `${Math.round(elevation)} ft`]);
       if (showDensityAltitude && metar.qnhHpa !== null && metar.tempC !== null) {
         const altitude = densityAltitude(elevation, metar.qnhHpa, metar.tempC);
@@ -707,6 +789,10 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     if (minima.length) values.push([t("label.tempMin"), temperatures(minima)]);
     fillTable(this.tafValuesRef.instance, values);
 
+    const { report, flight } = this;
+    const ident = report && report.airport && !report.nearPosition ? airportIdent(report.airport) : "";
+    const arrival = flight && flight.destination.ident === ident ? flight.destination.time : null;
+
     const container = this.tafPeriodsRef.instance;
     container.innerHTML = "";
     let day = -1;
@@ -716,13 +802,13 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
         const key = (["taf.today", "taf.tomorrow"] as const)[day - dayNumber(now)] || "taf.day";
         container.appendChild(element("div", "details-heading", t(key, { day: period.from.getUTCDate() })));
       }
-      container.appendChild(this.periodElement(period, now));
+      container.appendChild(this.periodElement(period, now, arrival));
     }
     // Each change begins a line, as in printed TAFs
     this.rawTaf.set(raw.trim().replace(/\s+(?=(FM\d{6}|BECMG|INTER|PROB\d\d|TEMPO)\b)/g, "\n").replace(/(PROB\d\d)\n/g, "$1 "));
   }
 
-  private periodElement(period: TafPeriod, now: Date): HTMLElement {
+  private periodElement(period: TafPeriod, now: Date, arrival: Date | null): HTMLElement {
     const { from, to, changeUntil, conditions, category } = period;
     const { wind, visibility, weather, clouds, noClouds, shear } = conditions;
     const current = isCurrent(period, now);
@@ -731,6 +817,9 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     const header = row.appendChild(element("div", "period-header"));
     header.appendChild(element("div", "period-time", timeSpan(from, to)));
     if (current) header.appendChild(element("div", "period-now", t("taf.now")));
+    if (arrival && isCurrent(period, arrival)) {
+      header.appendChild(element("div", "period-arrival", t("taf.arrival", { time: `${clock(arrival)}Z` })));
+    }
     const kind = [
       period.probability === null ? "" : t("taf.probability", { probability: period.probability }),
       period.temporary ? t("taf.temporary") : "",
@@ -875,11 +964,15 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
                   />
                 </div>
                 <TTButton format={asWritten} key={t("button.save")} type="primary" callback={this.savePilotId} />
+                <div class="delete-pilot-id" ref={this.deletePilotIdRef}>
+                  <TTButton format={asWritten} key={t("button.deletePilotId")} type="secondary" callback={this.deletePilotId} />
+                </div>
               </div>
             </div>
             <div ref={this.flightRef}>
               <div style="display: none" ref={this.flightContentRef}>
                 <div class="flight-warning" style="display: none" ref={this.flightWarningRef}>{this.flightWarning}</div>
+                <div class="flight-warning" style="display: none" ref={this.flightPresetRef}>{this.presetWarning}</div>
                 {FLIGHT_ROLES.map((role) => (
                   <div class="flight-airport" ref={role === "alternate" ? this.alternateRef : undefined}>
                     <div class="flight-role">{t(`label.${role}` as TextKey)}</div>
@@ -890,10 +983,13 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
                       callback={(): void => this.loadFlightAirport(role)}
                     />
                     <div class="flight-airport-info">{this.flightInfos[role]}</div>
+                    <div class="flight-category" ref={this.flightCategoryRefs[role]} />
                   </div>
                 ))}
                 <div class="values flight-values" ref={this.flightValuesRef} />
                 <div class="flight-route flight-values" ref={this.flightRouteRef} />
+                {/* Required by https://navigraph.com/legal/brand-guidelines, close to the content */}
+                <div class="flight-attribution">{`Copyright © ${new Date().getFullYear()} SimBrief / Navigraph`}</div>
               </div>
               <div class="flight-actions">
                 <TTButton format={asWritten} key={t("button.loadPlan")} type="secondary" callback={this.loadFlight} />

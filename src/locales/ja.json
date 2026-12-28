@@ -12,6 +12,7 @@
   "button.loadPlan": "飛行計画を読み込む",
   "button.save": "保存",
   "button.changePilotId": "Pilot IDを変更",
+  "button.deletePilotId": "削除",
 
   "status.enterIcao": "3文字以上のICAOコードを入力してください。",
   "status.loading": "{ident} を読み込み中 ...",
@@ -72,6 +73,7 @@
   "label.blockFuel": "ブロック燃料",
   "label.created": "作成日時",
   "label.route": "経路",
+  "label.plannedRunway": "予定滑走路",
   "label.atis": "ATIS",
   "label.awos": "AWOS",
   "label.asos": "ASOS",
@@ -94,6 +96,7 @@
   "taf.tomorrow": "明日({day}日、UTC)",
   "taf.day": "{day}日(UTC)",
   "taf.now": "現在",
+  "taf.arrival": "到着 {time}",
   "taf.changing": "{time}までに徐々に変化",
   "taf.temporary": "一時的",
   "taf.probability": "確率{probability} %",

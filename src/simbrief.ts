@@ -91,6 +91,14 @@ export function parseFlightPlan(json: unknown): FlightPlan | null {
   };
 }
 
+/** The runways planned at an airport, as on the map, e.g. "05". Departure and destination can be the same airport. */
+export function plannedRunways({ origin, destination, alternate }: FlightPlan, ident: string): string[] {
+  const runways = [origin, destination, alternate]
+    .filter((a): a is FlightAirport => a !== null && a.ident === ident && a.runway !== "")
+    .map(({ runway }) => runway.replace(/^\d(?!\d)/, "0$&"));
+  return Array.from(new Set(runways));
+}
+
 /** Whether runways, weather and alternate may no longer fit. On the way, a plan is not outdated before the arrival. */
 export function isOutdated({ origin, destination }: FlightPlan, now: Date, airborne: boolean): boolean {
   const time = (airborne && destination.time) || origin.time;

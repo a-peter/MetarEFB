@@ -12,6 +12,7 @@
   "button.loadPlan": "Загрузить план полёта",
   "button.save": "Сохранить",
   "button.changePilotId": "Изменить Pilot ID",
+  "button.deletePilotId": "Удалить",
 
   "status.enterIcao": "Введите код ICAO не короче 3 символов.",
   "status.loading": "Загрузка {ident} ...",
@@ -72,6 +73,7 @@
   "label.blockFuel": "Топливо (блок)",
   "label.created": "Создан",
   "label.route": "Маршрут",
+  "label.plannedRunway": "ВПП по плану",
   "label.atis": "ATIS",
   "label.awos": "AWOS",
   "label.asos": "ASOS",
@@ -94,6 +96,7 @@
   "taf.tomorrow": "Завтра (день {day}, UTC)",
   "taf.day": "День {day} (UTC)",
   "taf.now": "Сейчас",
+  "taf.arrival": "Прибытие {time}",
   "taf.changing": "постепенно до {time}",
   "taf.temporary": "временами",
   "taf.probability": "вероятность {probability} %",

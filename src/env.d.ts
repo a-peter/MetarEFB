@@ -10,6 +10,8 @@ interface MetarHot {
   slots: Set<{ refresh(): void }>;
   /** Last request, repeated after a hot swap. */
   last?: { type: "airport"; ident: string } | { type: "position" };
+  /** The loaded flight plan stays the same until the user loads another one, also if the page is rebuilt. */
+  flight?: import("./simbrief").FlightPlan;
 }
 
 interface Window {

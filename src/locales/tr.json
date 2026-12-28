@@ -12,6 +12,7 @@
   "button.loadPlan": "Uçuş planını yükle",
   "button.save": "Kaydet",
   "button.changePilotId": "Pilot ID değiştir",
+  "button.deletePilotId": "Sil",
 
   "status.enterIcao": "En az 3 karakterli bir ICAO kodu girin.",
   "status.loading": "{ident} yükleniyor ...",
@@ -72,6 +73,7 @@
   "label.blockFuel": "Blok yakıt",
   "label.created": "Oluşturuldu",
   "label.route": "Rota",
+  "label.plannedRunway": "Planlı pist",
   "label.atis": "ATIS",
   "label.awos": "AWOS",
   "label.asos": "ASOS",
@@ -94,6 +96,7 @@
   "taf.tomorrow": "Yarın (gün {day}, UTC)",
   "taf.day": "Gün {day} (UTC)",
   "taf.now": "Şimdi",
+  "taf.arrival": "Varış {time}",
   "taf.changing": "{time} saatine kadar kademeli",
   "taf.temporary": "geçici",
   "taf.probability": "%{probability} olasılık",

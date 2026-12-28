@@ -12,6 +12,7 @@
   "button.loadPlan": "Vliegplan laden",
   "button.save": "Opslaan",
   "button.changePilotId": "Pilot ID wijzigen",
+  "button.deletePilotId": "Verwijderen",
 
   "status.enterIcao": "Voer een ICAO-code van minstens 3 tekens in.",
   "status.loading": "{ident} wordt geladen ...",
@@ -72,6 +73,7 @@
   "label.blockFuel": "Blokbrandstof",
   "label.created": "Gemaakt",
   "label.route": "Route",
+  "label.plannedRunway": "Geplande baan",
   "label.atis": "ATIS",
   "label.awos": "AWOS",
   "label.asos": "ASOS",
@@ -94,6 +96,7 @@
   "taf.tomorrow": "Morgen (dag {day}, UTC)",
   "taf.day": "Dag {day} (UTC)",
   "taf.now": "Nu",
+  "taf.arrival": "Aankomst {time}",
   "taf.changing": "geleidelijk tot {time}",
   "taf.temporary": "tijdelijk",
   "taf.probability": "{probability} % kans",
