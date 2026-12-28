@@ -6,12 +6,12 @@ import { build } from "esbuild";
 import { ROOT } from "./config.mjs";
 
 const { outputFiles } = await build({
-  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./remarks"; export * from "./i18n"; export * from "./locales"; export * from "./runways"; export * from "./taf";', resolveDir: path.join(ROOT, "src") },
+  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./remarks"; export * from "./i18n"; export * from "./locales"; export * from "./runways"; export * from "./taf"; export * from "./simbrief";', resolveDir: path.join(ROOT, "src") },
   bundle: true,
   format: "esm",
   write: false,
 });
-const { cloudLine, cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS, parseTaf, isCurrent, isExpired } = await import(
+const { cloudLine, cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS, parseTaf, isCurrent, isExpired, parseFlightPlan, problemOf, isOutdated } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -399,6 +399,43 @@ assert.deepEqual(describeMetar(recent).supplementary, [
   ["RESN", "Kürzlich: Schnee"],
   ["NOSIG", "Vorhersage (nächste 2 h): keine signifikanten Änderungen"],
 ]);
+// Flight plans in the form of SimBrief's answers: all values are texts, empty ones are {}.
+{
+  const airport = (icao_code, name, plan_rwy) => ({ icao_code, iata_code: {}, name, plan_rwy });
+  const answer = {
+    params: { units: "kgs", time_generated: "1798448400" },
+    general: { icao_airline: {}, flight_number: "123", initial_altitude: "34000", route_distance: "215", air_distance: "220", route: "ANEKI Y163 HERBI" },
+    origin: airport("EDDF", "FRANKFURT/MAIN", "25C"),
+    destination: airport("EDDM", "MUNICH", "26L"),
+    alternate: [airport("EDDN", "NURNBERG", "28"), airport("EDDS", "STUTTGART", "25")],
+    aircraft: { icaocode: "A20N", reg: "DAINA" },
+    atc: { callsign: "DLH123" },
+    times: { est_time_enroute: "3180", sched_out: "1798452000", sched_in: "1798456200" },
+    fuel: { plan_ramp: "5432" },
+  };
+  const plan = parseFlightPlan(answer);
+  assert.deepEqual([plan.callsign, plan.aircraft, plan.distanceNm, plan.durationMinutes, plan.cruiseFt, plan.fuel], ["DLH123", "A20N, DAINA", 215, 53, 34000, "5432 kg"]);
+  assert.deepEqual([plan.origin.ident, plan.origin.runway, plan.origin.time.toISOString()], ["EDDF", "25C", new Date(1798452000000).toISOString()]);
+  assert.deepEqual([plan.destination.ident, plan.alternate.ident, plan.alternate.time], ["EDDM", "EDDN", null]);
+  assert.equal(parseFlightPlan({ ...answer, alternate: airport("EDDN", {}, {}) }).alternate.name, "");
+  for (const alternate of [undefined, {}, [], ""]) assert.equal(parseFlightPlan({ ...answer, alternate }).alternate, null);
+
+  // Outdated two hours after the planned departure, but in the air only two hours after the arrival
+  const later = (time, minutes) => new Date(time.getTime() + minutes * 60000);
+  const { origin: { time: off }, destination: { time: on } } = plan;
+  assert.deepEqual([-60, 119, 121].map((m) => isOutdated(plan, later(off, m), false)), [false, false, true]);
+  assert.deepEqual([119, 121].map((m) => isOutdated(plan, later(on, m), true)), [false, true]);
+  assert.equal(isOutdated(parseFlightPlan({ ...answer, times: {} }), later(on, 9999), false), false);
+
+  // Without the optional parts, and without a flight plan
+  const { origin, destination } = answer;
+  const minimal = parseFlightPlan({ origin, destination });
+  assert.deepEqual([minimal.callsign, minimal.fuel, minimal.durationMinutes, minimal.created], ["", "", null, null]);
+  for (const json of [null, "", [], {}, { fetch: { status: "Error" } }, { ...answer, destination: {} }]) assert.equal(parseFlightPlan(json), null);
+  const problem = (status) => problemOf({ fetch: { status } });
+  assert.deepEqual([problem("Error: Unknown UserID"), problem("Error: No flight plan on file"), problemOf({})], ["unknownPilotId", "noFlightPlan", "noConnection"]);
+}
+
 // An unfinished translation falls back to English.
 LANGUAGES.xx = { "button.search": "Zoek", "button.nearby": "" };
 setLanguage("xx-XX");

@@ -103,7 +103,10 @@
 
 .ape42-metar-page .shows-taf .badges,
 .ape42-metar-page .shows-taf .only-metar,
-.ape42-metar-page .shows-taf.taf-without-temperatures .temperature-unit {
+.ape42-metar-page .shows-taf.taf-without-temperatures .temperature-unit,
+.ape42-metar-page .shows-flight .report-header,
+.ape42-metar-page .shows-flight .only-metar,
+.ape42-metar-page .shows-flight .temperature-unit {
   display: none;
 }
 
@@ -251,11 +254,74 @@
   flex: 1 1 0;
 }
 
-.ape42-metar-page .taf-warning {
+.ape42-metar-page .pilot-id-row,
+.ape42-metar-page .flight-airport {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.ape42-metar-page .pilot-id-row {
   margin-top: 0.6em;
+}
+
+.ape42-metar-page .pilot-id-box {
+  width: 10em;
+  margin-right: 0.5em;
+}
+
+.ape42-metar-page .flight-airport {
+  margin-bottom: 0.4em;
+  padding: 0.4em 0.5em;
+  background-color: #2a303c;
+}
+
+.ape42-metar-page .flight-role {
+  flex: 0 0 auto;
+  width: 7em;
+  color: #9aa5b8;
+}
+
+.ape42-metar-page .flight-airport button {
+  min-width: 5em;
+}
+
+.ape42-metar-page .flight-airport-info {
+  flex: 1 1 0;
+  margin-left: 0.8em;
+}
+
+.ape42-metar-page .flight-actions {
+  display: flex;
+  flex-direction: row;
+  margin: 0.6em 0;
+}
+
+.ape42-metar-page .flight-actions button {
+  margin-right: 0.5em;
+}
+
+.ape42-metar-page .flight-values .value-label {
+  flex-basis: 7.5em;
+}
+
+.ape42-metar-page .flight-route .value-row {
+  width: 100%;
+}
+
+.ape42-metar-page .flight-warning {
+  margin-bottom: 0.6em;
+}
+
+.ape42-metar-page .taf-warning,
+.ape42-metar-page .flight-warning {
   padding: 0.5em;
   background-color: #7a1f24;
   color: #ffd9a0;
+}
+
+.ape42-metar-page .taf-warning {
+  margin-top: 0.6em;
 }
 
 .ape42-metar-page .period {

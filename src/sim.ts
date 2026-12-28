@@ -42,6 +42,10 @@ export class Sim {
     };
   }
 
+  airborne(): boolean {
+    return !SimVar.GetSimVarValue("SIM ON GROUND", "bool");
+  }
+
   async findAirport(ident: string): Promise<AirportFacility | null> {
     // The search matches prefixes ("EDDH" also finds "EDDHL"), so pick the exact ident.
     const icaos = await this.loader.searchByIdentWithIcaoStructs(FacilitySearchType.Airport, ident, 20);

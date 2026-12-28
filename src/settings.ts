@@ -1,7 +1,9 @@
 import { DataStore } from "@microsoft/msfs-sdk";
 
 export interface Settings {
-  tab: "metar" | "taf";
+  tab: "metar" | "taf" | "flight";
+  /** SimBrief's number of the user, whose flight plan is shown. Empty if not entered yet. */
+  pilotId: string;
   celsius: boolean;
   hpa: boolean;
   showDensityAltitude: boolean;
@@ -18,6 +20,7 @@ export interface Settings {
 const KEY = "ape42-metar-settings";
 const DEFAULTS: Settings = {
   tab: "metar",
+  pilotId: "",
   celsius: true,
   hpa: true,
   showDensityAltitude: true,

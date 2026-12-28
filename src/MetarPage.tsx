@@ -28,6 +28,7 @@ import {
 import { describeRemarks } from "./remarks";
 import { loadSettings, saveSettings, Settings } from "./settings";
 import { airportIdent, airportName, Position, Sim } from "./sim";
+import { fetchFlightPlan, FlightPlan, isOutdated, SimBriefError } from "./simbrief";
 import { isCurrent, isExpired, Taf, TafPeriod } from "./taf";
 import { WeatherPresetWatcher } from "./weather";
 
@@ -43,6 +44,10 @@ interface Report {
 }
 
 type Tab = Settings["tab"];
+
+/** The airports of a flight plan, each with a button that shows its weather. */
+const FLIGHT_ROLES = ["origin", "destination", "alternate"] as const;
+type FlightRole = (typeof FLIGHT_ROLES)[number];
 
 /** Language of the simulator, which the EFB keeps in its page. navigator.language is always English. */
 const simLanguage = (): string => document.documentElement.lang;
@@ -82,6 +87,9 @@ function element(tag: string, className: string, text = ""): HTMLElement {
 }
 
 const pad = (n: number): string => (n < 10 ? `0${n}` : String(n));
+
+/** For example "2026-12-28 09:15Z". A flight plan can be of any age, so this has the full date. */
+const dateText = (date: Date): string => `${date.toISOString().slice(0, 10)} ${clock(date)}Z`;
 
 /** For example "06:00". With `after`, midnight at the end of that day is "24:00". */
 function clock(date: Date, after?: Date): string {
@@ -132,7 +140,21 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly tafPresetWarning = Subject.create("");
   private readonly metarTabActive = Subject.create(false);
   private readonly tafTabActive = Subject.create(false);
+  private readonly flightTabActive = Subject.create(false);
   private readonly tabHidden = Subject.create(false);
+
+  private readonly flightWarning = Subject.create("");
+  private readonly pilotIdInput = Subject.create("");
+  private readonly flightIdents: Record<FlightRole, Subject<string>> = {
+    origin: Subject.create(""),
+    destination: Subject.create(""),
+    alternate: Subject.create(""),
+  };
+  private readonly flightInfos: Record<FlightRole, Subject<string>> = {
+    origin: Subject.create(""),
+    destination: Subject.create(""),
+    alternate: Subject.create(""),
+  };
 
   private readonly tempLabel = Subject.create("");
   private readonly qnhLabel = Subject.create("");
@@ -151,6 +173,14 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly tafContentRef = FSComponent.createRef<HTMLDivElement>();
   private readonly tafValuesRef = FSComponent.createRef<HTMLDivElement>();
   private readonly tafPeriodsRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly flightTabRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly pilotIdRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly flightRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly flightWarningRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly flightContentRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly alternateRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly flightValuesRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly flightRouteRef = FSComponent.createRef<HTMLDivElement>();
   private readonly metarRef = FSComponent.createRef<HTMLDivElement>();
   private readonly metarHeaderRef = FSComponent.createRef<HTMLDivElement>();
   private readonly detailsRef = FSComponent.createRef<HTMLDivElement>();
@@ -164,9 +194,16 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private report: Report | null = null;
   private taf: Taf | null = null;
   private tafMinute = 0;
+  private flight: FlightPlan | null = null;
+  private flightMinute = 0;
+  private flightRequestId = 0;
+  private isLoadingFlight = false;
+  private isEnteringPilotId = false;
+  /** Where the weather of an airport is shown that was chosen on the tab with the flight plan. */
+  private weatherTab: Tab = "metar";
   /** What the status line says about the report of each tab, e.g. which station it comes from. */
-  private readonly notices: Record<Tab, string> = { metar: "", taf: "" };
-  /** Progress or error of a request, which concerns both tabs. */
+  private readonly notices: Record<Tab, string> = { metar: "", taf: "", flight: "" };
+  /** Progress or error of a request for the weather. */
   private message = "";
   private weatherPreset?: WeatherPresetWatcher;
   private rootNode?: VNode;
@@ -191,6 +228,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
       this.simLanguageRef.instance.addEventListener("click", () => this.selectLanguage(false));
       this.englishRef.instance.addEventListener("click", () => this.selectLanguage(true));
     }
+    if (this.settings.tab !== "flight") this.weatherTab = this.settings.tab;
     this.weatherPreset = new WeatherPresetWatcher(this.showPresetWarning);
     this.show("report");
     this.drawDiagram();
@@ -198,10 +236,12 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     // comes too early then, and the EFB has no ResizeObserver.
     this.checkTimer = window.setInterval(this.checkSurroundings, 250);
     this.refresh();
+    if (this.settings.tab === "flight") this.openFlightTab();
   }
 
   public destroy(): void {
     this.requestId++;
+    this.flightRequestId++;
     window.clearInterval(this.checkTimer);
     if (this.weatherPreset) this.weatherPreset.destroy();
     if (this.rootNode) FSComponent.shallowDestroy(this.rootNode);
@@ -221,6 +261,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
       return;
     }
     if (this.taf && Math.floor(Date.now() / 60000) !== this.tafMinute) this.renderTaf(); // marks the current period
+    if (this.flight && Math.floor(Date.now() / 60000) !== this.flightMinute) this.updateFlightWarning();
     const width = this.diagramRef.instance.clientWidth;
     if (width > 0 && (width < this.diagramWidth || width > this.diagramWidth + DIAGRAM_TOLERANCE_PX)) {
       this.drawDiagram();
@@ -264,21 +305,33 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     const { tab } = this.settings;
     this.metarTabActive.set(section === "report" && tab === "metar");
     this.tafTabActive.set(section === "report" && tab === "taf");
+    this.flightTabActive.set(section === "report" && tab === "flight");
     this.metarTabRef.instance.style.display = tab === "metar" ? "block" : "none";
     this.tafTabRef.instance.style.display = tab === "taf" ? "block" : "none";
+    this.flightTabRef.instance.style.display = tab === "flight" ? "block" : "none";
     this.reportRef.instance.classList.toggle("shows-taf", tab === "taf"); // hides what only belongs to the METAR
+    this.reportRef.instance.classList.toggle("shows-flight", tab === "flight"); // hides what belongs to the weather
   }
 
   /** Also leads back from the list of nearby airports. */
   private selectTab(tab: Tab): void {
     this.settings.tab = tab;
     saveSettings(this.settings);
+    if (tab !== "flight") this.weatherTab = tab;
     this.show("report");
     this.showStatus();
+    if (tab === "flight") this.openFlightTab();
+  }
+
+  /** Leaves the flight plan, so that the result of a search can be seen. */
+  private showWeather(): void {
+    if (this.settings.tab === "flight") this.selectTab(this.weatherTab);
   }
 
   private showStatus(): void {
-    this.status.set(this.message || this.notices[this.settings.tab]);
+    const { tab } = this.settings;
+    const notice = this.notices[tab];
+    this.status.set(tab === "flight" ? notice || this.message : this.message || notice);
   }
 
   private setMessage(message: string): void {
@@ -315,6 +368,17 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     }
   }
 
+  /** Reloads what the current tab shows. */
+  private readonly refreshTab = (): void => {
+    if (this.settings.tab !== "flight") this.refresh();
+    else if (this.settings.pilotId && !this.isEnteringPilotId) this.loadFlight();
+  };
+
+  private readonly searchPosition = (): void => {
+    this.showWeather();
+    this.loadPosition();
+  };
+
   private remember(last: NonNullable<Window["__ape42MetarHot"]>["last"]): void {
     if (window.__ape42MetarHot) window.__ape42MetarHot.last = last;
   }
@@ -325,6 +389,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
       this.setMessage(t("status.enterIcao"));
       return;
     }
+    this.showWeather();
     this.loadAirport(ident);
   };
 
@@ -394,6 +459,115 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.setNotice("taf", notice);
   }
 
+  /** Shows the flight plan, or asks for the Pilot ID if there is none yet. */
+  private openFlightTab(): void {
+    this.isEnteringPilotId = !this.settings.pilotId;
+    this.renderFlight();
+    if (this.settings.pilotId && !this.flight && !this.isLoadingFlight) this.loadFlight();
+  }
+
+  private readonly changePilotId = (): void => {
+    this.pilotIdInput.set(this.settings.pilotId);
+    this.isEnteringPilotId = true;
+    this.setNotice("flight", "");
+    this.renderFlight();
+  };
+
+  private readonly savePilotId = (): void => {
+    const pilotId = this.pilotIdInput.get().trim();
+    if (!/^\d+$/.test(pilotId)) {
+      this.setNotice("flight", t("status.invalidPilotId"));
+      return;
+    }
+    if (pilotId !== this.settings.pilotId) this.flight = null;
+    this.settings.pilotId = pilotId;
+    saveSettings(this.settings);
+    this.isEnteringPilotId = false;
+    this.loadFlight();
+  };
+
+  private readonly savePilotIdOnEnter = (event: KeyboardEvent): void => {
+    if (event.keyCode !== 13) return;
+    event.preventDefault();
+    this.pilotIdInput.set((event.target as HTMLInputElement).value); // the text box updates it with a delay
+    this.savePilotId();
+  };
+
+  private readonly loadFlight = async (): Promise<void> => {
+    const id = ++this.flightRequestId;
+    this.isLoadingFlight = true;
+    this.setNotice("flight", t("status.loadingPlan"));
+    this.renderFlight();
+    let notice = "";
+    try {
+      const flight = await fetchFlightPlan(this.settings.pilotId);
+      if (id !== this.flightRequestId) return;
+      this.flight = flight;
+    } catch (e) {
+      if (id !== this.flightRequestId) return;
+      const { problem } = e as SimBriefError;
+      notice = problem ? t(`status.${problem}` as TextKey) : t("status.error", { message: String(e) });
+      if (problem === "unknownPilotId") {
+        this.pilotIdInput.set(this.settings.pilotId);
+        this.isEnteringPilotId = true;
+      }
+    }
+    this.isLoadingFlight = false;
+    this.setNotice("flight", notice);
+    this.renderFlight();
+  };
+
+  private renderFlight(): void {
+    this.pilotIdRef.instance.style.display = this.isEnteringPilotId ? "block" : "none";
+    this.flightRef.instance.style.display = this.isEnteringPilotId ? "none" : "block";
+    this.flightContentRef.instance.style.display = this.flight ? "block" : "none";
+    if (!this.flight) return;
+    const { flight } = this;
+    for (const role of FLIGHT_ROLES) {
+      const airport = flight[role];
+      if (!airport) continue;
+      this.flightIdents[role].set(airport.ident);
+      const info = [airport.name, airport.runway && `RWY ${airport.runway}`, airport.time ? `${clock(airport.time)}Z` : ""];
+      this.flightInfos[role].set(info.filter(Boolean).join(", "));
+    }
+    this.alternateRef.instance.style.display = flight.alternate ? "" : "none";
+    this.updateFlightWarning();
+
+    const { durationMinutes: minutes } = flight;
+    const values: [TextKey, string][] = [
+      ["label.flight", flight.callsign],
+      ["label.aircraft", flight.aircraft],
+      ["label.distance", flight.distanceNm === null ? "" : `${flight.distanceNm} NM`],
+      ["label.flightTime", minutes === null ? "" : `${Math.floor(minutes / 60)}:${pad(minutes % 60)} h`],
+      ["label.cruise", flight.cruiseFt === null ? "" : `${flight.cruiseFt} ft`],
+      ["label.blockFuel", flight.fuel],
+      ["label.created", flight.created ? dateText(flight.created) : ""],
+    ];
+    const labelled = (rows: [TextKey, string][]): [string, string][] =>
+      rows.filter(([, value]) => value).map(([key, value]): [string, string] => [t(key), value]);
+    fillTable(this.flightValuesRef.instance, labelled(values));
+    fillTable(this.flightRouteRef.instance, labelled([["label.route", flight.route]]));
+  }
+
+  private updateFlightWarning(): void {
+    const { flight } = this;
+    if (!flight) return;
+    const now = new Date();
+    this.flightMinute = Math.floor(now.getTime() / 60000);
+    const { time } = flight.origin;
+    const outdated = time !== null && isOutdated(flight, now, this.sim.airborne());
+    this.flightWarning.set(time && outdated ? t("warning.oldPlan", { departure: dateText(time) }) : "");
+    this.flightWarningRef.instance.style.display = outdated ? "block" : "none";
+  }
+
+  /** Shows the weather of an airport of the flight plan. */
+  private loadFlightAirport(role: FlightRole): void {
+    const airport = this.flight && this.flight[role];
+    if (!airport) return;
+    this.showWeather();
+    this.loadAirport(airport.ident);
+  }
+
   private readonly loadNearby = (): void => {
     this.run(t("status.searchingNearby"), async (isCurrent) => {
       const pos = this.sim.position();
@@ -429,7 +603,10 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
             `RWY ${longest.designation}: ${Math.round(metersToFeet(longest.length))} ft`,
         ),
       );
-      row.addEventListener("click", () => this.loadAirport(ident));
+      row.addEventListener("click", () => {
+        this.showWeather();
+        this.loadAirport(ident);
+      });
       list.appendChild(row);
     }
   }
@@ -635,15 +812,16 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
               />
             </div>
             <TTButton format={asWritten} key={t("button.search")} type="primary" callback={this.search} />
-            <TTButton format={asWritten} key={t("button.position")} type="secondary" callback={this.loadPosition} />
+            <TTButton format={asWritten} key={t("button.position")} type="secondary" callback={this.searchPosition} />
             <TTButton format={asWritten} key={t("button.nearby")} type="secondary" callback={this.loadNearby} />
-            <TTButton format={asWritten} key={t("button.refresh")} type="secondary" callback={(): void => this.refresh()} />
+            <TTButton format={asWritten} key={t("button.refresh")} type="secondary" callback={this.refreshTab} />
           </div>
           <div class="status">{this.status}</div>
         </div>
         <div class="tabs">
           <TabSelector tabName="METAR" active={this.metarTabActive} hidden={this.tabHidden} callback={(): void => this.selectTab("metar")} />
           <TabSelector tabName="TAF" active={this.tafTabActive} hidden={this.tabHidden} callback={(): void => this.selectTab("taf")} />
+          <TabSelector tabName="SimBrief" active={this.flightTabActive} hidden={this.tabHidden} callback={(): void => this.selectTab("flight")} />
         </div>
 
         <div class="section report" ref={this.reportRef}>
@@ -680,6 +858,47 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
               <div class="values" ref={this.tafValuesRef} />
               <div ref={this.tafPeriodsRef} />
               <div class="raw taf-raw">{this.rawTaf}</div>
+            </div>
+          </div>
+          <div ref={this.flightTabRef}>
+            <div ref={this.pilotIdRef}>
+              <div>{t("flight.enterPilotId")}</div>
+              <div class="pilot-id-row">
+                <div class="pilot-id-box">
+                  <TextBox
+                    model={this.pilotIdInput}
+                    placeholder="Pilot ID"
+                    showDeleteIcon
+                    focusOnClear
+                    onValueValidated={this.savePilotId}
+                    onKeyPress={this.savePilotIdOnEnter}
+                  />
+                </div>
+                <TTButton format={asWritten} key={t("button.save")} type="primary" callback={this.savePilotId} />
+              </div>
+            </div>
+            <div ref={this.flightRef}>
+              <div style="display: none" ref={this.flightContentRef}>
+                <div class="flight-warning" style="display: none" ref={this.flightWarningRef}>{this.flightWarning}</div>
+                {FLIGHT_ROLES.map((role) => (
+                  <div class="flight-airport" ref={role === "alternate" ? this.alternateRef : undefined}>
+                    <div class="flight-role">{t(`label.${role}` as TextKey)}</div>
+                    <TTButton
+                      format={asWritten}
+                      key={this.flightIdents[role]}
+                      type="primary"
+                      callback={(): void => this.loadFlightAirport(role)}
+                    />
+                    <div class="flight-airport-info">{this.flightInfos[role]}</div>
+                  </div>
+                ))}
+                <div class="values flight-values" ref={this.flightValuesRef} />
+                <div class="flight-route flight-values" ref={this.flightRouteRef} />
+              </div>
+              <div class="flight-actions">
+                <TTButton format={asWritten} key={t("button.loadPlan")} type="secondary" callback={this.loadFlight} />
+                <TTButton format={asWritten} key={t("button.changePilotId")} type="secondary" callback={this.changePilotId} />
+              </div>
             </div>
           </div>
           <div class="settings">
