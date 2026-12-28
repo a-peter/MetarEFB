@@ -10,6 +10,8 @@ With a flight plan, the other tabs mark the planned runway on the map and the ti
 All weather data comes from the simulator. The only internet service is SimBrief: the app sends it the user's Pilot ID, and only
 if one has been entered on the third tab.
 
+All functions are described in the [manual](docs/MANUAL.md). The package contains it as a PDF.
+
 ## Installation
 
 1. Download `ape42-efb-metar-<version>.zip` from the [releases](https://github.com/a-peter/MetarEFB/releases) (not "Source code").
@@ -34,6 +36,7 @@ Run `npm install` once.
 | --- | --- |
 | `npm run build` | Type check and write the package to `dist/ape42-efb-metar` |
 | `npm run dev` | Watch `src/` and push every change into the EFB of the running simulator |
+| `npm run manual` | Convert `docs/MANUAL.md` to a PDF in the package (needs Chrome or Edge) |
 | `npm run check` | Type check only (`dev` does not check types) |
 | `npm test` | Check the METAR and TAF parsers, the flight plan, the runway map and the translations |
 
@@ -71,7 +74,8 @@ This also works if the package is not installed. The page is replaced in place a
 | `src/weather.ts` | Detects whether a weather preset is active |
 | `src/settings.ts` | Persistent settings |
 | `src/style.css` | Styles |
-| `tools/` | Build, live update, tests |
+| `docs/` | Manual with its pictures and print layout |
+| `tools/` | Build, live update, tests, conversion of the manual |
 | `vendor/` | EFB API from the MSFS SDK |
 
 Possible improvements are listed in [IDEAS.md](IDEAS.md).

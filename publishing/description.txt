@@ -17,6 +17,10 @@ The METAR in plain text
 - Explanation of weather, clouds, trend (such as TEMPO and BECMG) and the remarks of US reports
 - Table with wind, visibility, clouds, temperature, dew point, humidity, QNH, elevation and density altitude
 
+The forecast (TAF)
+- The TAF divided into periods and explained in plain text, with the flight category of each period
+- Current period marked, and the nearest valid TAF if the airport has none
+
 Airports
 - Search by ICAO code
 - Weather at your current position
@@ -35,6 +39,7 @@ Made for daily use
 - Buttons for °C/°F, hPa/inHg and density altitude
 - Sections fold and unfold, and the app remembers your settings
 - Notice when a weather preset is active, because the METAR then still shows the real weather
+- Manual as a PDF in the folder "Documentation" of the package
 - 17 languages: follows the language of the simulator, or stays in English if you prefer
 - Important information is never shown by colour alone
 

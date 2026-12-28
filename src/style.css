@@ -398,6 +398,10 @@
   color: #ffc861;
 }
 
+.ape42-metar-page .period-kind.own-line {
+  margin-left: 0;
+}
+
 .ape42-metar-page .period .badge {
   padding: 0 0.6em;
 }

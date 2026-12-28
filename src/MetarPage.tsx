@@ -825,8 +825,12 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
       period.temporary ? t("taf.temporary") : "",
       changeUntil && now < changeUntil ? t("taf.changing", { time: clock(changeUntil, from) }) : "",
     ].filter(Boolean);
-    header.appendChild(element("div", "period-kind", capitalize(kind.join(", "))));
+    // Next to the arrival there is not enough space for a long text, so it gets a line of its own
+    const kindText = capitalize(kind.join(", "));
+    const hasArrival = header.querySelector(".period-arrival") !== null;
+    header.appendChild(element("div", "period-kind", hasArrival ? "" : kindText));
     if (category) header.appendChild(badgeElement(category));
+    if (hasArrival && kindText) row.appendChild(element("div", "period-kind own-line", kindText));
 
     const values: [string, string][] = [];
     if (wind) values.push([t("label.wind"), capitalize(windText(wind))]);

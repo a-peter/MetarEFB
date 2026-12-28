@@ -1,6 +1,6 @@
 {
   "name": "ape42-efb-metar",
-  "version": "1.0.2",
+  "version": "2.1.0",
   "description": "METAR app for the MSFS 2024 EFB",
   "private": true,
   "license": "MIT",
@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc && node tools/build.mjs",
     "dev": "node tools/dev.mjs",
+    "manual": "node tools/manual.mjs docs/MANUAL.md \"dist/ape42-efb-metar/Documentation/METAR Manual.pdf\"",
     "check": "tsc",
     "test": "node tools/test.mjs"
   },

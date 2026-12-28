@@ -9,6 +9,7 @@ INSTALLATION
    UserCfg.opt names it.
 2. Restart the simulator. METAR appears among the apps of the EFB.
 
+MANUAL: see the folder "Documentation".
 UPDATE: delete the old folder, then install the new version.
 REMOVE: delete the folder.
 
