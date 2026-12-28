@@ -444,6 +444,120 @@
   color: #9aa5b8;
 }
 
+.ape42-metar-page .map {
+  position: relative;
+  overflow: hidden;
+  background-color: #14304d;
+}
+
+.ape42-metar-page .map-overlay,
+.ape42-metar-page .map-terrain,
+.ape42-metar-page .map-airport > div,
+.ape42-metar-page .map-scale {
+  position: absolute;
+}
+
+.ape42-metar-page .map-overlay {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The aircraft is always in the middle and lets clicks through to an airport below it */
+.ape42-metar-page .map-aircraft {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2em;
+  height: 2em;
+  margin: -1em 0 0 -1em;
+  pointer-events: none;
+}
+
+.ape42-metar-page .map-aircraft svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The kinds of runways differ in shape and filling, not only in colour */
+.ape42-metar-page .map-marker {
+  box-sizing: border-box;
+  border: 0.16em solid #ffffff;
+  border-radius: 50%;
+  background-color: #1c6fd0;
+  box-shadow: 0 0 0 0.1em #000000;
+}
+
+.ape42-metar-page .map-marker.soft {
+  border-width: 0.24em;
+  background-color: #000000;
+}
+
+.ape42-metar-page .map-marker.water {
+  border-radius: 0;
+}
+
+.ape42-metar-page .map-label {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  border-radius: 0.2em;
+  overflow: hidden;
+  background-color: #1b1f27;
+  font-weight: bold;
+  line-height: 1.45em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ape42-metar-page .map-airport:hover .map-label {
+  background-color: #4a5468;
+}
+
+.ape42-metar-page .map-ident {
+  flex: 1 1 0;
+}
+
+.ape42-metar-page .map-category {
+  flex: 0 0 auto;
+  padding: 0 0.3em;
+}
+
+.ape42-metar-page .map-scale {
+  box-sizing: border-box;
+  left: 0.5em;
+  bottom: 0.5em;
+  height: 1.7em;
+  border: 0.14em solid #ffffff;
+  border-top: none;
+  font-weight: bold;
+  text-align: center;
+  text-shadow: 0 0 0.2em #000000, 0 0 0.2em #000000;
+  white-space: nowrap;
+}
+
+.ape42-metar-page .map-legend {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding-top: 0.4em;
+}
+
+.ape42-metar-page .map-legend-entry {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-right: 1.5em;
+}
+
+.ape42-metar-page .map-legend .map-marker {
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0 0.5em 0 0.2em;
+}
+
 /* Landscape: the diagram uses the full width. Below it are values and settings on the left and the
    frequencies on the right. The floats keep the order of the portrait layout in the document. */
 @media (orientation: landscape) {

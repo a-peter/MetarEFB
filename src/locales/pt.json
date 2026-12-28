@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA não",
   "button.allRunways": "Todas as pistas",
   "button.minRunway": "Pista >= {length} ft",
+  "button.showMap": "Mostrar mapa",
+  "button.showList": "Mostrar lista",
   "button.loadPlan": "Carregar plano de voo",
   "button.save": "Guardar",
   "button.changePilotId": "Alterar Pilot ID",
@@ -38,6 +40,10 @@
   "warning.preset": "Predefinição «{name}» ativa, o METAR mostra o tempo real.",
   "warning.presetTaf": "Predefinição «{name}» ativa, o TAF prevê o tempo real.",
   "warning.oldPlan": "A partida prevista era {departure}. As pistas, a meteorologia e o alternante podem estar desatualizados. Atualize o voo no SimBrief.",
+
+  "map.hard": "Pista pavimentada",
+  "map.soft": "Pista não pavimentada",
+  "map.water": "Pista de água",
 
   "title.near": "Perto de {airport}",
   "heading.current": "Tempo atual",

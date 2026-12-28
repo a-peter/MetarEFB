@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA non",
   "button.allRunways": "Toutes les pistes",
   "button.minRunway": "Piste >= {length} ft",
+  "button.showMap": "Afficher la carte",
+  "button.showList": "Afficher la liste",
   "button.loadPlan": "Charger le plan de vol",
   "button.save": "Enregistrer",
   "button.changePilotId": "Changer le Pilot ID",
@@ -38,6 +40,10 @@
   "warning.preset": "Préréglage « {name} » actif, le METAR indique la météo réelle.",
   "warning.presetTaf": "Préréglage « {name} » actif, le TAF prévoit la météo réelle.",
   "warning.oldPlan": "Le départ était prévu le {departure}. Les pistes, la météo et le dégagement peuvent être périmés. Veuillez actualiser le vol dans SimBrief.",
+
+  "map.hard": "Piste revêtue",
+  "map.soft": "Piste non revêtue",
+  "map.water": "Plan d’eau",
 
   "title.near": "Près de {airport}",
   "heading.current": "Temps actuel",

@@ -42,6 +42,11 @@ export class Sim {
     };
   }
 
+  /** True heading in degrees. */
+  heading(): number {
+    return SimVar.GetSimVarValue("PLANE HEADING DEGREES TRUE", "degrees");
+  }
+
   airborne(): boolean {
     return !SimVar.GetSimVarValue("SIM ON GROUND", "bool");
   }
@@ -100,6 +105,12 @@ export class Sim {
   async metar(pos: Position, ident?: string): Promise<string | null> {
     const own = ident ? await this.loader.getMetar(ident) : undefined;
     const metar = own || (await this.loader.searchMetar(pos.lat, pos.lon));
+    return metar ? metar.metarString : null;
+  }
+
+  /** METAR of the given station only. */
+  async ownMetar(ident: string): Promise<string | null> {
+    const metar = await this.loader.getMetar(ident);
     return metar ? metar.metarString : null;
   }
 

@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA オフ",
   "button.allRunways": "全滑走路",
   "button.minRunway": "滑走路 >= {length} ft",
+  "button.showMap": "地図を表示",
+  "button.showList": "リストを表示",
   "button.loadPlan": "飛行計画を読み込む",
   "button.save": "保存",
   "button.changePilotId": "Pilot IDを変更",
@@ -38,6 +40,10 @@
   "warning.preset": "プリセット「{name}」が有効です。METARは実際の天気を示します。",
   "warning.presetTaf": "プリセット「{name}」が有効です。TAFは実際の天気を予報します。",
   "warning.oldPlan": "出発予定は{departure}でした。滑走路、気象、代替空港が古い可能性があります。SimBriefでフライトを更新してください。",
+
+  "map.hard": "舗装滑走路",
+  "map.soft": "未舗装滑走路",
+  "map.water": "水上滑走路",
 
   "title.near": "{airport} 付近",
   "heading.current": "現在の天気",

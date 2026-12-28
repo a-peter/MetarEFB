@@ -40,7 +40,7 @@ The buttons next to the field:
 | --- | --- |
 | Search | Weather of the airport with this ICAO code |
 | Position | Weather at your current position |
-| Nearby | List of the 10 nearest airports |
+| Nearby | List or map of the 10 nearest airports |
 | Refresh | Gets the latest weather. In the SimBrief tab, this updates the flight categories, but it does not replace a loaded flight plan. |
 
 The app works in portrait and landscape format.
@@ -51,7 +51,19 @@ The list shows distance, direction and longest runway of the 10 nearest airports
 
 ![Nearby airports](images/nearby.png)
 
-The button above the list filters it by the length of the runways. Each click selects the next limit: all runways, 1000, 2000, 3000 or 5000 ft.
+The left button above the list filters it by the length of the runways. Each click selects the next limit: all runways, 1000, 2000, 3000 or 5000 ft.
+
+### Map
+
+**Show map** shows the same airports on a map, **Show list** leads back. The app remembers your choice.
+
+![Map of the nearby airports](images/map.png)
+
+- North is up. Your aircraft is in the middle, and the map follows it.
+- The scale is chosen so that all airports found are visible. Click on **Nearby** to search again from your new position.
+- The symbols show the best kind of runway: paved, unpaved or water.
+- The label shows the flight category if the airport has a METAR of its own.
+- Click on an airport to see its weather.
 
 ## METAR and TAF
 

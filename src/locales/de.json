@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA aus",
   "button.allRunways": "Alle Pisten",
   "button.minRunway": "Piste >= {length} ft",
+  "button.showMap": "Karte zeigen",
+  "button.showList": "Liste zeigen",
   "button.loadPlan": "Flugplan laden",
   "button.save": "Speichern",
   "button.changePilotId": "Pilot ID ändern",
@@ -38,6 +40,10 @@
   "warning.preset": "Preset „{name}“ aktiv, METAR zeigt echtes Wetter.",
   "warning.presetTaf": "Preset „{name}“ aktiv, TAF sagt echtes Wetter voraus.",
   "warning.oldPlan": "Geplanter Abflug war {departure}. Pisten, Wetter und Alternate können veraltet sein. Bitte den Flug in SimBrief aktualisieren.",
+
+  "map.hard": "Befestigte Piste",
+  "map.soft": "Unbefestigte Piste",
+  "map.water": "Wasserpiste",
 
   "title.near": "Nahe {airport}",
   "heading.current": "Aktuelles Wetter",

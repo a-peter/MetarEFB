@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA 끔",
   "button.allRunways": "모든 활주로",
   "button.minRunway": "활주로 >= {length} ft",
+  "button.showMap": "지도 보기",
+  "button.showList": "목록 보기",
   "button.loadPlan": "비행 계획 불러오기",
   "button.save": "저장",
   "button.changePilotId": "Pilot ID 변경",
@@ -38,6 +40,10 @@
   "warning.preset": "날씨 프리셋 \"{name}\" 사용 중, METAR는 실제 날씨를 나타냅니다.",
   "warning.presetTaf": "날씨 프리셋 \"{name}\" 사용 중, TAF는 실제 날씨를 예보합니다.",
   "warning.oldPlan": "출발 예정 시각은 {departure}였습니다. 활주로, 날씨, 교체 공항 정보가 오래되었을 수 있습니다. SimBrief에서 비행을 업데이트하세요.",
+
+  "map.hard": "포장 활주로",
+  "map.soft": "비포장 활주로",
+  "map.water": "수상 활주로",
 
   "title.near": "{airport} 부근",
   "heading.current": "현재 날씨",

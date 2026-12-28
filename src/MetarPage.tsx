@@ -25,6 +25,7 @@ import {
   parseMetar,
   relativeHumidity,
 } from "./metar";
+import { NearbyMap } from "./NearbyMap";
 import { describeRemarks } from "./remarks";
 import { loadSettings, saveSettings, Settings } from "./settings";
 import { airportIdent, airportName, Position, Sim } from "./sim";
@@ -162,12 +163,17 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly qnhLabel = Subject.create("");
   private readonly daLabel = Subject.create("");
   private readonly runwayLabel = Subject.create("");
+  private readonly nearbyViewLabel = Subject.create("");
 
   private readonly simLanguageRef = FSComponent.createRef<HTMLDivElement>();
   private readonly englishRef = FSComponent.createRef<HTMLDivElement>();
   private readonly reportRef = FSComponent.createRef<HTMLDivElement>();
   private readonly nearbyRef = FSComponent.createRef<HTMLDivElement>();
   private readonly nearbyListRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly nearbyMapRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly nearbyPresetRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly mapRef = FSComponent.createRef<HTMLDivElement>();
+  private readonly mapLegendRef = FSComponent.createRef<HTMLDivElement>();
   private readonly badgesRef = FSComponent.createRef<HTMLDivElement>();
   private readonly metarTabRef = FSComponent.createRef<HTMLDivElement>();
   private readonly tafTabRef = FSComponent.createRef<HTMLDivElement>();
@@ -218,6 +224,8 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   /** Progress or error of a request for the weather. */
   private message = "";
   private weatherPreset?: WeatherPresetWatcher;
+  private map?: NearbyMap;
+  private isMapShown = false;
   private rootNode?: VNode;
   private checkTimer?: number;
   private diagramWidth = 0;
@@ -242,6 +250,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     }
     if (this.settings.tab !== "flight") this.weatherTab = this.settings.tab;
     this.weatherPreset = new WeatherPresetWatcher(this.showPresetWarning);
+    this.map = new NearbyMap(this.mapRef.instance, this.mapLegendRef.instance, this.openNearbyAirport);
     this.show("report");
     this.drawDiagram();
     // The tablet can be rotated or resized while this app is hidden, when it has no width. A resize event
@@ -257,6 +266,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.flightWeatherId++;
     window.clearInterval(this.checkTimer);
     if (this.weatherPreset) this.weatherPreset.destroy();
+    if (this.map) this.map.hide();
     if (this.rootNode) FSComponent.shallowDestroy(this.rootNode);
     super.destroy();
   }
@@ -286,6 +296,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     if (width > 0 && (width < this.diagramWidth || width > this.diagramWidth + DIAGRAM_TOLERANCE_PX)) {
       this.drawDiagram();
     }
+    if (this.isMapShown) this.updateMap();
   };
 
   /** Replaces this page by a new one, which reads the settings and the language again. */
@@ -306,6 +317,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.tafPresetWarning.set(name === null ? "" : t("warning.presetTaf", { name }));
     this.tafWarningRef.instance.style.display = name === null ? "none" : "block";
     this.flightPresetRef.instance.style.display = name === null ? "none" : "block";
+    this.nearbyPresetRef.instance.style.display = name === null ? "none" : "block";
   };
 
   private updateCollapsed(): void {
@@ -323,6 +335,11 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private show(section: "report" | "nearby"): void {
     this.reportRef.instance.style.display = section === "report" ? "block" : "none";
     this.nearbyRef.instance.style.display = section === "nearby" ? "block" : "none";
+    this.isMapShown = section === "nearby" && this.settings.nearbyMap;
+    this.nearbyListRef.instance.style.display = this.settings.nearbyMap ? "none" : "";
+    this.nearbyMapRef.instance.style.display = this.settings.nearbyMap ? "block" : "none";
+    if (this.isMapShown) this.updateMap();
+    else if (this.map) this.map.hide();
     const { tab } = this.settings;
     this.metarTabActive.set(section === "report" && tab === "metar");
     this.tafTabActive.set(section === "report" && tab === "taf");
@@ -658,10 +675,54 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
         .slice(0, MAX_NEARBY);
       if (isCurrent()) {
         this.renderNearby(airports, pos);
+        if (this.map) this.map.setAirports(airports);
         this.show("nearby");
+        this.loadNearbyCategories(airports, isCurrent);
       }
       return airports.length ? "" : t("status.noNearby", { length: minFt });
     });
+  };
+
+  /** Shows the flight category of the airports that have a METAR of their own on the map. */
+  private async loadNearbyCategories(airports: AirportFacility[], isCurrent: () => boolean): Promise<void> {
+    const categories: Record<string, Badge> = {};
+    await Promise.all(
+      airports.map(airportIdent).map(async (ident) => {
+        try {
+          const raw = await this.sim.ownMetar(ident);
+          const metar = raw ? parseMetar(raw) : null;
+          if (metar && metar.icao === ident) categories[ident] = flightCategory(metar);
+        } catch (e) {
+          console.error("METAR: flight category", e);
+        }
+      }),
+    );
+    if (isCurrent() && this.map) this.map.setCategories(categories);
+  }
+
+  /** The map gets the space that is left below the buttons. */
+  private updateMap(): void {
+    const page = this.nearbyRef.instance.parentElement as HTMLElement;
+    const map = this.mapRef.instance;
+    if (page.clientHeight > 0) {
+      const top = map.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop;
+      const legend = this.mapLegendRef.instance.offsetHeight;
+      const height = Math.max(page.clientHeight - top - legend - 8, page.clientWidth / 3);
+      map.style.height = `${Math.floor(height)}px`;
+    }
+    if (this.map) this.map.update(this.sim.position(), this.sim.heading());
+  }
+
+  private readonly switchNearbyView = (): void => {
+    this.settings.nearbyMap = !this.settings.nearbyMap;
+    saveSettings(this.settings);
+    this.updateSettingLabels();
+    this.show("nearby");
+  };
+
+  private readonly openNearbyAirport = (ident: string): void => {
+    this.showWeather();
+    this.loadAirport(ident);
   };
 
   private renderNearby(airports: AirportFacility[], pos: Position): void {
@@ -683,10 +744,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
             `RWY ${longest.designation}: ${Math.round(metersToFeet(longest.length))} ft`,
         ),
       );
-      row.addEventListener("click", () => {
-        this.showWeather();
-        this.loadAirport(ident);
-      });
+      row.addEventListener("click", () => this.openNearbyAirport(ident));
       list.appendChild(row);
     }
   }
@@ -854,6 +912,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.daLabel.set(this.settings.showDensityAltitude ? t("button.densityAltitudeOn") : t("button.densityAltitudeOff"));
     const length = this.settings.minRunwayFt;
     this.runwayLabel.set(length ? t("button.minRunway", { length }) : t("button.allRunways"));
+    this.nearbyViewLabel.set(this.settings.nearbyMap ? t("button.showList") : t("button.showMap"));
   }
 
   private changeSettings(change: () => void): void {
@@ -1033,8 +1092,14 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
         <div class="section" ref={this.nearbyRef}>
           <div class="settings">
             <TTButton format={asWritten} key={this.runwayLabel} type="secondary" callback={this.nextRunwayFilter} />
+            <TTButton format={asWritten} key={this.nearbyViewLabel} type="secondary" callback={this.switchNearbyView} />
           </div>
           <div class="nearby-list" ref={this.nearbyListRef} />
+          <div style="display: none" ref={this.nearbyMapRef}>
+            <div class="flight-warning" style="display: none" ref={this.nearbyPresetRef}>{this.presetWarning}</div>
+            <div class="map" ref={this.mapRef} />
+            <div class="map-legend" ref={this.mapLegendRef} />
+          </div>
         </div>
       </div>
     );

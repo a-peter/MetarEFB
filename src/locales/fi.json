@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA ei",
   "button.allRunways": "Kaikki kiitotiet",
   "button.minRunway": "Kiitotie >= {length} ft",
+  "button.showMap": "Näytä kartta",
+  "button.showList": "Näytä luettelo",
   "button.loadPlan": "Lataa lentosuunnitelma",
   "button.save": "Tallenna",
   "button.changePilotId": "Vaihda Pilot ID",
@@ -38,6 +40,10 @@
   "warning.preset": "Esiasetus ”{name}” käytössä, METAR näyttää todellisen sään.",
   "warning.presetTaf": "Esiasetus ”{name}” käytössä, TAF ennustaa todellista säätä.",
   "warning.oldPlan": "Suunniteltu lähtö oli {departure}. Kiitotiet, sää ja varakenttä voivat olla vanhentuneita. Päivitä lento SimBriefissä.",
+
+  "map.hard": "Päällystetty kiitotie",
+  "map.soft": "Päällystämätön kiitotie",
+  "map.water": "Vesikiitotie",
 
   "title.near": "Lähellä: {airport}",
   "heading.current": "Nykyinen sää",

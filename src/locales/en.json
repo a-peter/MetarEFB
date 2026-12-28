@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA off",
   "button.allRunways": "All runways",
   "button.minRunway": "Runway >= {length} ft",
+  "button.showMap": "Show map",
+  "button.showList": "Show list",
   "button.loadPlan": "Load flight plan",
   "button.save": "Save",
   "button.changePilotId": "Change Pilot ID",
@@ -38,6 +40,10 @@
   "warning.preset": "Preset \"{name}\" is active, the METAR shows real weather.",
   "warning.presetTaf": "Preset \"{name}\" is active, the TAF forecasts real weather.",
   "warning.oldPlan": "Planned departure was {departure}. Runways, weather and alternate may be outdated. Please update the flight in SimBrief.",
+
+  "map.hard": "Paved runway",
+  "map.soft": "Unpaved runway",
+  "map.water": "Water runway",
 
   "title.near": "Near {airport}",
   "heading.current": "Current weather",

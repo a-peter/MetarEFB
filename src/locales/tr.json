@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA kapalı",
   "button.allRunways": "Tüm pistler",
   "button.minRunway": "Pist >= {length} ft",
+  "button.showMap": "Haritayı göster",
+  "button.showList": "Listeyi göster",
   "button.loadPlan": "Uçuş planını yükle",
   "button.save": "Kaydet",
   "button.changePilotId": "Pilot ID değiştir",
@@ -38,6 +40,10 @@
   "warning.preset": "\"{name}\" hava durumu ayarı etkin, METAR gerçek havayı gösteriyor.",
   "warning.presetTaf": "\"{name}\" hava durumu ayarı etkin, TAF gerçek havayı tahmin ediyor.",
   "warning.oldPlan": "Planlanan kalkış: {departure}. Pistler, hava durumu ve yedek meydan güncel olmayabilir. Lütfen uçuşu SimBrief’te güncelleyin.",
+
+  "map.hard": "Kaplamalı pist",
+  "map.soft": "Kaplamasız pist",
+  "map.water": "Su pisti",
 
   "title.near": "Yakın: {airport}",
   "heading.current": "Güncel hava",

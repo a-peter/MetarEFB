@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA av",
   "button.allRunways": "Alla banor",
   "button.minRunway": "Bana >= {length} ft",
+  "button.showMap": "Visa karta",
+  "button.showList": "Visa lista",
   "button.loadPlan": "Ladda färdplan",
   "button.save": "Spara",
   "button.changePilotId": "Ändra Pilot ID",
@@ -38,6 +40,10 @@
   "warning.preset": "Förinställningen \"{name}\" är aktiv, METAR visar verkligt väder.",
   "warning.presetTaf": "Förinställningen \"{name}\" är aktiv, TAF förutser verkligt väder.",
   "warning.oldPlan": "Planerad avgång var {departure}. Banor, väder och alternativ kan vara inaktuella. Uppdatera flygningen i SimBrief.",
+
+  "map.hard": "Belagd bana",
+  "map.soft": "Obelagd bana",
+  "map.water": "Vattenbana",
 
   "title.near": "Nära {airport}",
   "heading.current": "Aktuellt väder",

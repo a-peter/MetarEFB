@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA av",
   "button.allRunways": "Alle baner",
   "button.minRunway": "Bane >= {length} ft",
+  "button.showMap": "Vis kart",
+  "button.showList": "Vis liste",
   "button.loadPlan": "Last inn flyplan",
   "button.save": "Lagre",
   "button.changePilotId": "Endre Pilot ID",
@@ -38,6 +40,10 @@
   "warning.preset": "Forhåndsinnstillingen «{name}» er aktiv, METAR viser virkelig vær.",
   "warning.presetTaf": "Forhåndsinnstillingen «{name}» er aktiv, TAF varsler virkelig vær.",
   "warning.oldPlan": "Planlagt avgang var {departure}. Rullebaner, vær og alternativ kan være utdatert. Oppdater flygingen i SimBrief.",
+
+  "map.hard": "Bane med fast dekke",
+  "map.soft": "Bane uten fast dekke",
+  "map.water": "Vannbane",
 
   "title.near": "Nær {airport}",
   "heading.current": "Været nå",

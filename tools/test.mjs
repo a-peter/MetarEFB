@@ -6,12 +6,12 @@ import { build } from "esbuild";
 import { ROOT } from "./config.mjs";
 
 const { outputFiles } = await build({
-  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./remarks"; export * from "./i18n"; export * from "./locales"; export * from "./runways"; export * from "./taf"; export * from "./simbrief";', resolveDir: path.join(ROOT, "src") },
+  stdin: { contents: 'export * from "./metar"; export * from "./describe"; export * from "./remarks"; export * from "./i18n"; export * from "./locales"; export * from "./runways"; export * from "./mapLayout"; export * from "./taf"; export * from "./simbrief";', resolveDir: path.join(ROOT, "src") },
   bundle: true,
   format: "esm",
   write: false,
 });
-const { cloudLine, cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, SURFACE_COLORS, parseTaf, isCurrent, isExpired, parseFlightPlan, problemOf, isOutdated, plannedRunways } = await import(
+const { cloudLine, cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, layoutMap, project, SURFACE_COLORS, parseTaf, isCurrent, isExpired, parseFlightPlan, problemOf, isOutdated, plannedRunways } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -46,6 +46,28 @@ const sdkTypes = await readFile(path.join(ROOT, "node_modules/@microsoft/msfs-sd
 const surfaces = sdkTypes.match(/enum RunwaySurfaceType \{([^}]*)\}/)[1].match(/\w+ = \d+/g);
 assert.ok(surfaces.length >= 32);
 assert.deepEqual(surfaces.filter((s) => !SURFACE_COLORS[s.split(" = ")[1]]), []);
+
+// Map of the nearby airports: all of them are visible, the closest scale is limited, labels do not cover each other.
+{
+  const center = { lat: 52.36, lon: 13.5 };
+  const nearby = [[0.6, 271], [5.6, 251], [6.7, 149], [7.8, 328], [8, 348], [8.4, 46], [8.9, 297], [9.2, 115], [10.2, 148], [10.9, 321]].map(([nm, deg], i) => ({
+    ident: `ED${10 + i}`,
+    category: i % 2 ? "MVFR" : undefined,
+    lat: center.lat + (nm / 60) * Math.cos((deg * Math.PI) / 180),
+    lon: center.lon + ((nm / 60) * Math.sin((deg * Math.PI) / 180)) / Math.cos((center.lat * Math.PI) / 180),
+  }));
+  for (const [width, height] of [[448, 460], [660, 280]]) {
+    const { markers, radiusNm, scaleBar } = layoutMap(center, nearby, width, height, 16);
+    assert.ok(markers.every(({ x, y }) => x > 0 && y > 0 && x < width && y < height));
+    assert.ok(markers.every(({ label: l }) => l.left >= 0 && l.top >= 0 && l.left + l.width <= width && l.top + l.height <= height));
+    const covers = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+    if (width < 500) assert.ok(markers.every((a, i) => markers.every((b, k) => i === k || !covers(a.label, b.label))), "labels are free");
+    assert.ok(Math.abs((scaleBar.width / scaleBar.nm) * radiusNm - Math.max(width, height) / 2) < 1e-6);
+  }
+  assert.ok(Math.abs(layoutMap(center, [{ ident: "EDDB", ...center }], 400, 400, 16).radiusNm - 2) < 1e-9);
+  const near = project({ lat: 60, lon: 179.9 }, { lat: 60.1, lon: -179.9 });
+  assert.ok(Math.abs(near.x - 6) < 0.05 && Math.abs(near.y + 6) < 0.05, "across the 180th meridian");
+}
 
 // Runway map, with runways as the simulator reports them.
 const MAP = 240;

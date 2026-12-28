@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA выкл",
   "button.allRunways": "Все ВПП",
   "button.minRunway": "ВПП >= {length} ft",
+  "button.showMap": "Показать карту",
+  "button.showList": "Показать список",
   "button.loadPlan": "Загрузить план полёта",
   "button.save": "Сохранить",
   "button.changePilotId": "Изменить Pilot ID",
@@ -38,6 +40,10 @@
   "warning.preset": "Активен набор погоды «{name}», METAR показывает реальную погоду.",
   "warning.presetTaf": "Активен набор погоды «{name}», TAF прогнозирует реальную погоду.",
   "warning.oldPlan": "Плановый вылет: {departure}. ВПП, погода и запасной аэродром могли устареть. Обновите рейс в SimBrief.",
+
+  "map.hard": "ВПП с покрытием",
+  "map.soft": "Грунтовая ВПП",
+  "map.water": "Водная ВПП",
 
   "title.near": "Рядом: {airport}",
   "heading.current": "Текущая погода",

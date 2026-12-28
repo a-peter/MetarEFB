@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA wył.",
   "button.allRunways": "Wszystkie pasy",
   "button.minRunway": "Pas >= {length} ft",
+  "button.showMap": "Pokaż mapę",
+  "button.showList": "Pokaż listę",
   "button.loadPlan": "Wczytaj plan lotu",
   "button.save": "Zapisz",
   "button.changePilotId": "Zmień Pilot ID",
@@ -38,6 +40,10 @@
   "warning.preset": "Ustawienie pogody „{name}” aktywne, METAR pokazuje rzeczywistą pogodę.",
   "warning.presetTaf": "Ustawienie pogody „{name}” aktywne, TAF prognozuje rzeczywistą pogodę.",
   "warning.oldPlan": "Planowany odlot: {departure}. Pasy, pogoda i lotnisko zapasowe mogą być nieaktualne. Zaktualizuj lot w SimBrief.",
+
+  "map.hard": "Pas utwardzony",
+  "map.soft": "Pas nieutwardzony",
+  "map.water": "Pas wodny",
 
   "title.near": "W pobliżu {airport}",
   "heading.current": "Aktualna pogoda",

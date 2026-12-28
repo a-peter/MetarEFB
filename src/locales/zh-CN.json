@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA 关",
   "button.allRunways": "所有跑道",
   "button.minRunway": "跑道 >= {length} ft",
+  "button.showMap": "显示地图",
+  "button.showList": "显示列表",
   "button.loadPlan": "加载飞行计划",
   "button.save": "保存",
   "button.changePilotId": "更改Pilot ID",
@@ -38,6 +40,10 @@
   "warning.preset": "天气预设“{name}”已启用，METAR显示真实天气。",
   "warning.presetTaf": "天气预设“{name}”已启用，TAF预报真实天气。",
   "warning.oldPlan": "计划起飞时间为{departure}。跑道、天气和备降机场可能已过时。请在SimBrief中更新航班。",
+
+  "map.hard": "铺装跑道",
+  "map.soft": "非铺装跑道",
+  "map.water": "水上跑道",
 
   "title.near": "{airport} 附近",
   "heading.current": "当前天气",

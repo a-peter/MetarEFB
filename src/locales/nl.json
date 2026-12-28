@@ -9,6 +9,8 @@
   "button.densityAltitudeOff": "DA uit",
   "button.allRunways": "Alle banen",
   "button.minRunway": "Baan >= {length} ft",
+  "button.showMap": "Kaart tonen",
+  "button.showList": "Lijst tonen",
   "button.loadPlan": "Vliegplan laden",
   "button.save": "Opslaan",
   "button.changePilotId": "Pilot ID wijzigen",
@@ -38,6 +40,10 @@
   "warning.preset": "Weervoorinstelling \"{name}\" actief, de METAR toont het echte weer.",
   "warning.presetTaf": "Weervoorinstelling \"{name}\" actief, de TAF voorspelt het echte weer.",
   "warning.oldPlan": "Gepland vertrek was {departure}. Banen, weer en uitwijkhaven kunnen verouderd zijn. Werk de vlucht bij in SimBrief.",
+
+  "map.hard": "Verharde baan",
+  "map.soft": "Onverharde baan",
+  "map.water": "Waterbaan",
 
   "title.near": "Nabij {airport}",
   "heading.current": "Huidig weer",
