@@ -45,6 +45,10 @@
   "warning.presetTaf": "Préréglage « {name} » actif, le TAF prévoit la météo réelle.",
   "warning.oldPlan": "Le départ était prévu le {departure}. Les pistes, la météo et le dégagement peuvent être périmés. Veuillez actualiser le vol dans SimBrief.",
 
+  "map.recenter": "Centrer sur l'avion",
+  "map.terrain": "Carte : relief",
+  "map.satellite": "Carte : satellite",
+  "map.plain": "Carte : simple",
   "map.hard": "Piste revêtue",
   "map.soft": "Piste non revêtue",
   "map.water": "Plan d’eau",

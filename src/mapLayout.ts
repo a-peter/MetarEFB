@@ -125,9 +125,10 @@ export function layoutMap(
 
   const scaleBar = { nm: (SCALE_BAR_EM * fontSize) / pixelsPerNm, width: SCALE_BAR_EM * fontSize };
 
-  // Labels keep clear of the aircraft, the scale bar, the airports and each other as far as possible
+  // Labels keep clear of the aircraft, the buttons, the scale bar, the airports and each other as far as possible
   const occupied: Box[] = [
     square(plane.x, plane.y, 1.8 * fontSize),
+    { left: width - 3 * fontSize, top: 0, width: 3 * fontSize, height: 5.4 * fontSize }, // the buttons
     { left: 0, top: height - 2.4 * fontSize, width: scaleBar.width + fontSize, height: 2.4 * fontSize },
   ].concat(points.map(({ x, y }) => square(x, y, markerSize(fontSize))));
 

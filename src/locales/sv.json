@@ -45,6 +45,10 @@
   "warning.presetTaf": "Förinställningen \"{name}\" är aktiv, TAF förutser verkligt väder.",
   "warning.oldPlan": "Planerad avgång var {departure}. Banor, väder och alternativ kan vara inaktuella. Uppdatera flygningen i SimBrief.",
 
+  "map.recenter": "Centrera på flygplanet",
+  "map.terrain": "Karta: terräng",
+  "map.satellite": "Karta: satellit",
+  "map.plain": "Karta: enkel",
   "map.hard": "Belagd bana",
   "map.soft": "Obelagd bana",
   "map.water": "Vattenbana",

@@ -45,6 +45,10 @@
   "warning.presetTaf": "天气预设“{name}”已启用，TAF预报真实天气。",
   "warning.oldPlan": "计划起飞时间为{departure}。跑道、天气和备降机场可能已过时。请在SimBrief中更新航班。",
 
+  "map.recenter": "以飞机为中心",
+  "map.terrain": "地图：地形",
+  "map.satellite": "地图：卫星",
+  "map.plain": "地图：简洁",
   "map.hard": "铺装跑道",
   "map.soft": "非铺装跑道",
   "map.water": "水上跑道",

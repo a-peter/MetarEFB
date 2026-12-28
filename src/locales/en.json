@@ -45,6 +45,10 @@
   "warning.presetTaf": "Preset \"{name}\" is active, the TAF forecasts real weather.",
   "warning.oldPlan": "Planned departure was {departure}. Runways, weather and alternate may be outdated. Please update the flight in SimBrief.",
 
+  "map.recenter": "Center on aircraft",
+  "map.terrain": "Map: terrain",
+  "map.satellite": "Map: satellite",
+  "map.plain": "Map: plain",
   "map.hard": "Paved runway",
   "map.soft": "Unpaved runway",
   "map.water": "Water runway",

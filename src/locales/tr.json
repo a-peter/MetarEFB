@@ -45,6 +45,10 @@
   "warning.presetTaf": "\"{name}\" hava durumu ayarı etkin, TAF gerçek havayı tahmin ediyor.",
   "warning.oldPlan": "Planlanan kalkış: {departure}. Pistler, hava durumu ve yedek meydan güncel olmayabilir. Lütfen uçuşu SimBrief’te güncelleyin.",
 
+  "map.recenter": "Uçağa ortala",
+  "map.terrain": "Harita: arazi",
+  "map.satellite": "Harita: uydu",
+  "map.plain": "Harita: sade",
   "map.hard": "Kaplamalı pist",
   "map.soft": "Kaplamasız pist",
   "map.water": "Su pisti",

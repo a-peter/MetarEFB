@@ -45,6 +45,10 @@
   "warning.presetTaf": "プリセット「{name}」が有効です。TAFは実際の天気を予報します。",
   "warning.oldPlan": "出発予定は{departure}でした。滑走路、気象、代替空港が古い可能性があります。SimBriefでフライトを更新してください。",
 
+  "map.recenter": "機体を中心に表示",
+  "map.terrain": "地図：地形",
+  "map.satellite": "地図：衛星写真",
+  "map.plain": "地図：シンプル",
   "map.hard": "舗装滑走路",
   "map.soft": "未舗装滑走路",
   "map.water": "水上滑走路",

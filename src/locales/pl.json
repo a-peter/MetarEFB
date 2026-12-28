@@ -45,6 +45,10 @@
   "warning.presetTaf": "Ustawienie pogody „{name}” aktywne, TAF prognozuje rzeczywistą pogodę.",
   "warning.oldPlan": "Planowany odlot: {departure}. Pasy, pogoda i lotnisko zapasowe mogą być nieaktualne. Zaktualizuj lot w SimBrief.",
 
+  "map.recenter": "Wyśrodkuj na samolocie",
+  "map.terrain": "Mapa: teren",
+  "map.satellite": "Mapa: satelitarna",
+  "map.plain": "Mapa: prosta",
   "map.hard": "Pas utwardzony",
   "map.soft": "Pas nieutwardzony",
   "map.water": "Pas wodny",

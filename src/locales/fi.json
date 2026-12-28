@@ -45,6 +45,10 @@
   "warning.presetTaf": "Esiasetus ”{name}” käytössä, TAF ennustaa todellista säätä.",
   "warning.oldPlan": "Suunniteltu lähtö oli {departure}. Kiitotiet, sää ja varakenttä voivat olla vanhentuneita. Päivitä lento SimBriefissä.",
 
+  "map.recenter": "Keskitä lentokoneeseen",
+  "map.terrain": "Kartta: maasto",
+  "map.satellite": "Kartta: satelliitti",
+  "map.plain": "Kartta: pelkistetty",
   "map.hard": "Päällystetty kiitotie",
   "map.soft": "Päällystämätön kiitotie",
   "map.water": "Vesikiitotie",

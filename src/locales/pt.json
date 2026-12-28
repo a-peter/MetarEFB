@@ -45,6 +45,10 @@
   "warning.presetTaf": "Predefinição «{name}» ativa, o TAF prevê o tempo real.",
   "warning.oldPlan": "A partida prevista era {departure}. As pistas, a meteorologia e o alternante podem estar desatualizados. Atualize o voo no SimBrief.",
 
+  "map.recenter": "Centrar no avião",
+  "map.terrain": "Mapa: relevo",
+  "map.satellite": "Mapa: satélite",
+  "map.plain": "Mapa: simples",
   "map.hard": "Pista pavimentada",
   "map.soft": "Pista não pavimentada",
   "map.water": "Pista de água",

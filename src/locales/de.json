@@ -45,6 +45,10 @@
   "warning.presetTaf": "Preset „{name}“ aktiv, TAF sagt echtes Wetter voraus.",
   "warning.oldPlan": "Geplanter Abflug war {departure}. Pisten, Wetter und Alternate können veraltet sein. Bitte den Flug in SimBrief aktualisieren.",
 
+  "map.recenter": "Neu auf Flugzeug zentrieren",
+  "map.terrain": "Karte: Gelände",
+  "map.satellite": "Karte: Satellit",
+  "map.plain": "Karte: Schlicht",
   "map.hard": "Befestigte Piste",
   "map.soft": "Unbefestigte Piste",
   "map.water": "Wasserpiste",

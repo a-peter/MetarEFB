@@ -68,7 +68,10 @@ An airport appears if it has at least one runway that matches both filters. The 
 - The scale is chosen so that the 10 nearest airports are visible. Click on **Nearby** to search again from your new position.
 - Turn the mouse wheel to zoom, and drag the map to move it. The map then also shows other airports in the visible area. If there are many, the ones with the longest runways come first, the others appear when you zoom in.
 - The button with the crosshairs leads back to your aircraft. It appears after zooming or moving.
-- The colours show the elevation of the terrain, from green through brown to light grey. Water is dark blue.
+- The button with the layers changes the background of the map with each click. The app remembers your choice.
+  - **Terrain**: the colours show the elevation, from green through brown to light grey. Water is dark blue.
+  - **Satellite**: aerial pictures, helpful for recognising an airfield from the air.
+  - **Plain**: land in grey and water in dark blue, so the labels stand out best.
 - The symbols show the best kind of runway that matches the filters: paved, unpaved or water.
 - The bar at the bottom left always has the same width. The number above it is the distance it stands for.
 - The label shows the flight category if the airport has a METAR of its own.

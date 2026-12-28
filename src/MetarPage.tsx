@@ -257,11 +257,15 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     }
     if (this.settings.tab !== "flight") this.weatherTab = this.settings.tab;
     this.weatherPreset = new WeatherPresetWatcher(this.showPresetWarning);
-    this.map = new NearbyMap(this.mapRef.instance, this.mapLegendRef.instance, {
+    this.map = new NearbyMap(this.mapRef.instance, this.mapLegendRef.instance, this.settings.mapStyle, {
       onSelect: this.openNearbyAirport,
       loadCategory: this.loadCategory,
       loadAirports: this.findNearby,
       runwaysOf: this.matchingRunways,
+      onStyleChange: (style) => {
+        this.settings.mapStyle = style;
+        saveSettings(this.settings);
+      },
     });
     this.show("report");
     this.drawDiagram();

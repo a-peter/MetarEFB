@@ -15,6 +15,7 @@ import { distanceNm } from "./geo";
 import { t } from "./i18n";
 import { fitView, labelHeight, LatLon, layoutMap, MapView, markerSize, panView, project, zoomView } from "./mapLayout";
 import { Badge } from "./metar";
+import { Settings } from "./settings";
 import { airportIdent } from "./sim";
 
 interface MapCallbacks {
@@ -25,12 +26,18 @@ interface MapCallbacks {
   loadAirports: (place: LatLon) => Promise<AirportFacility[]>;
   /** The runways of an airport that match the filter. The airports are chosen so that there is at least one. */
   runwaysOf: (airport: AirportFacility) => AirportRunway[];
+  onStyleChange: (style: MapStyle) => void;
 }
+
+export type MapStyle = Settings["mapStyle"];
+const STYLES: MapStyle[] = ["terrain", "satellite", "plain"];
 
 const AIRCRAFT_ICON =
   '<svg viewBox="0 0 24 24"><path d="M12 1c1 0 1.6 1.6 1.6 3.4V9l8.4 5v2.2l-8.4-2.6v5l2.6 2V22L12 20.8 7.8 22v-1.4l2.6-2v-5L2 16.2V14l8.4-5V4.4C10.4 2.6 11 1 12 1z" fill="#ffe14d" stroke="#000" stroke-width="1.2"/></svg>';
 const CENTER_ICON =
   '<svg viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>';
+const LAYERS_ICON =
+  '<svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z" fill="#fff"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5" fill="none" stroke="#fff" stroke-width="2"/></svg>';
 
 const METERS_PER_NM = 1852;
 /** The map follows the aircraft when it has moved by this part of the visible radius. */
@@ -60,6 +67,17 @@ const EARTH_COLORS = BingComponent.createEarthColorsArray(
   MAX_ELEVATION_FT,
 );
 
+/** Without elevations, as a calm background for the labels. */
+const PLAIN_COLORS = BingComponent.createEarthColorsArray(
+  "#14304d",
+  [
+    { elev: 0, color: "#6b7280" },
+    { elev: MAX_ELEVATION_FT, color: "#6b7280" },
+  ],
+  0,
+  MAX_ELEVATION_FT,
+);
+
 export type Surface = "hard" | "soft" | "water";
 const SURFACES: Surface[] = ["hard", "soft", "water"];
 
@@ -80,6 +98,18 @@ function box(className: string, left: number, top: number, width: number, height
   return el;
 }
 
+/** A button on the map with its explanation, which appears beside it under the mouse. */
+function mapButton(icon: string, onClick: () => void): { button: HTMLElement; hint: HTMLElement } {
+  const button = document.createElement("div");
+  button.className = "map-button";
+  button.innerHTML = icon;
+  const hint = document.createElement("div");
+  hint.className = "map-hint";
+  button.appendChild(hint);
+  button.addEventListener("click", onClick);
+  return { button, hint };
+}
+
 export class NearbyMap {
   /** Nearest first. */
   private airports: AirportFacility[] = [];
@@ -94,7 +124,8 @@ export class NearbyMap {
   private terrain: BingComponent | null = null;
   private readonly overlay = document.createElement("div");
   private readonly aircraft = document.createElement("div");
-  private readonly centerButton = document.createElement("div");
+  private readonly styleButton = mapButton(LAYERS_ICON, () => this.nextStyle());
+  private readonly centerButton = mapButton(CENTER_ICON, () => this.follow());
   private position: LatLon = { lat: 0, lon: 0 };
   private view: MapView | null = null;
   /** After zooming or dragging, the map no longer follows the aircraft. */
@@ -108,16 +139,17 @@ export class NearbyMap {
   constructor(
     private readonly container: HTMLElement,
     private readonly legend: HTMLElement,
+    private style: MapStyle,
     private readonly callbacks: MapCallbacks,
   ) {
     this.overlay.className = "map-overlay";
     this.aircraft.className = "map-aircraft";
     this.aircraft.innerHTML = AIRCRAFT_ICON;
-    this.centerButton.className = "map-center";
-    this.centerButton.innerHTML = CENTER_ICON;
-    this.centerButton.style.display = "none";
-    this.centerButton.addEventListener("click", () => this.follow());
-    [this.overlay, this.aircraft, this.centerButton].forEach((el) => container.appendChild(el));
+    const buttons = document.createElement("div");
+    buttons.className = "map-buttons";
+    buttons.appendChild(this.styleButton.button);
+    buttons.appendChild(this.centerButton.button);
+    [this.overlay, this.aircraft, buttons].forEach((el) => container.appendChild(el));
     container.addEventListener("wheel", this.handleWheel);
     container.addEventListener("mousedown", this.startDrag);
   }
@@ -198,6 +230,13 @@ export class NearbyMap {
     if (this.isManual || !this.view) return false;
     const { x, y } = project(this.view.center, this.position);
     return Math.sqrt(x * x + y * y) > this.view.radiusNm * MOVE_TOLERANCE;
+  }
+
+  private nextStyle(): void {
+    this.style = STYLES[(STYLES.indexOf(this.style) + 1) % STYLES.length];
+    this.callbacks.onStyleChange(this.style);
+    this.hide(); // the new terrain replaces the old one
+    this.draw();
   }
 
   private follow(): void {
@@ -339,7 +378,9 @@ export class NearbyMap {
     const { markers, scaleBar } = layoutMap(this.view, position, airports, width, height, fontSize);
     this.showTerrain();
     this.placeAircraft();
-    this.centerButton.style.display = this.isManual ? "block" : "none";
+    this.centerButton.button.style.display = this.isManual ? "" : "none";
+    this.centerButton.hint.textContent = t("map.recenter");
+    this.styleButton.hint.textContent = t(`map.${this.style}` as const);
 
     overlay.innerHTML = "";
     overlay.style.transform = "";
@@ -404,9 +445,9 @@ export class NearbyMap {
         id="ape42-metar-nearby"
         mode={EBingMode.PLANE}
         resolution={Vec2Subject.create(Vec2Math.create(side, side))}
-        earthColors={ArraySubject.create(EARTH_COLORS)}
+        earthColors={ArraySubject.create(this.style === "plain" ? PLAIN_COLORS : EARTH_COLORS)}
         earthColorsElevationRange={Vec2Subject.create(Vec2Math.create(0, MAX_ELEVATION_FT))}
-        reference={Subject.create(EBingReference.SEA)}
+        reference={Subject.create(this.style === "satellite" ? EBingReference.AERIAL : EBingReference.SEA)}
       />,
       square,
     );

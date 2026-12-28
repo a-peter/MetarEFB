@@ -13,6 +13,7 @@ export interface Settings {
   runwaySurface: "all" | "hard" | "soft";
   /** Whether nearby airports are shown on a map instead of in a list. */
   nearbyMap: boolean;
+  mapStyle: "terrain" | "satellite" | "plain";
   /** Whether the explanation of the METAR is unfolded. */
   showDetails: boolean;
   /** Whether the frequencies are unfolded. */
@@ -31,6 +32,7 @@ const DEFAULTS: Settings = {
   minRunwayFt: 0,
   runwaySurface: "all",
   nearbyMap: false,
+  mapStyle: "terrain",
   showDetails: false,
   showFrequencies: false,
   english: false,

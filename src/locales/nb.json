@@ -45,6 +45,10 @@
   "warning.presetTaf": "Forhåndsinnstillingen «{name}» er aktiv, TAF varsler virkelig vær.",
   "warning.oldPlan": "Planlagt avgang var {departure}. Rullebaner, vær og alternativ kan være utdatert. Oppdater flygingen i SimBrief.",
 
+  "map.recenter": "Sentrer på flyet",
+  "map.terrain": "Kart: terreng",
+  "map.satellite": "Kart: satellitt",
+  "map.plain": "Kart: enkelt",
   "map.hard": "Bane med fast dekke",
   "map.soft": "Bane uten fast dekke",
   "map.water": "Vannbane",

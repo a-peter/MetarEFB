@@ -45,6 +45,10 @@
   "warning.presetTaf": "Weervoorinstelling \"{name}\" actief, de TAF voorspelt het echte weer.",
   "warning.oldPlan": "Gepland vertrek was {departure}. Banen, weer en uitwijkhaven kunnen verouderd zijn. Werk de vlucht bij in SimBrief.",
 
+  "map.recenter": "Centreren op vliegtuig",
+  "map.terrain": "Kaart: terrein",
+  "map.satellite": "Kaart: satelliet",
+  "map.plain": "Kaart: eenvoudig",
   "map.hard": "Verharde baan",
   "map.soft": "Onverharde baan",
   "map.water": "Waterbaan",

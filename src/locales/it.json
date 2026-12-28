@@ -45,6 +45,10 @@
   "warning.presetTaf": "Preset \"{name}\" attivo, il TAF prevede il meteo reale.",
   "warning.oldPlan": "La partenza prevista era {departure}. Piste, meteo e alternato potrebbero non essere aggiornati. Aggiorna il volo in SimBrief.",
 
+  "map.recenter": "Centra sull'aereo",
+  "map.terrain": "Mappa: rilievo",
+  "map.satellite": "Mappa: satellite",
+  "map.plain": "Mappa: semplice",
   "map.hard": "Pista pavimentata",
   "map.soft": "Pista non pavimentata",
   "map.water": "Pista d’acqua",
