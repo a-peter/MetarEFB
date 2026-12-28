@@ -1,1 +1,1 @@
-METAR app for the default EFB tablet of MSFS 2024: a true-to-scale runway map with wind, a cloud diagram, the METAR explained in plain text, radio frequencies and nearby airports. In 17 languages.
+Weather app for the default EFB tablet of MSFS 2024: METAR and TAF explained in plain text, a true-to-scale runway map with wind, a cloud diagram, your SimBrief flight plan, radio frequencies and nearby airports. In 17 languages.
