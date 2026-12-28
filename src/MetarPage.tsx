@@ -1,6 +1,7 @@
 import { TabSelector, TextBox, TTButton } from "@efb/efb-api";
 import {
   AirportFacility,
+  AirportRunway,
   ComponentProps,
   DisplayComponent,
   EventBus,
@@ -25,7 +26,7 @@ import {
   parseMetar,
   relativeHumidity,
 } from "./metar";
-import { NearbyMap } from "./NearbyMap";
+import { NearbyMap, runwaySurface } from "./NearbyMap";
 import { describeRemarks } from "./remarks";
 import { loadSettings, saveSettings, Settings } from "./settings";
 import { airportIdent, airportName, Position, Sim } from "./sim";
@@ -54,6 +55,11 @@ type FlightRole = (typeof FLIGHT_ROLES)[number];
 const simLanguage = (): string => document.documentElement.lang;
 
 const RUNWAY_FILTERS_FT = [0, 1000, 2000, 3000, 5000];
+const SURFACE_FILTERS: [Settings["runwaySurface"], TextKey][] = [
+  ["all", "button.allSurfaces"],
+  ["hard", "button.paved"],
+  ["soft", "button.unpaved"],
+];
 const MAX_NEARBY = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** After this time, the flight categories next to the flight plan are determined anew. */
@@ -163,6 +169,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly qnhLabel = Subject.create("");
   private readonly daLabel = Subject.create("");
   private readonly runwayLabel = Subject.create("");
+  private readonly surfaceLabel = Subject.create("");
   private readonly nearbyViewLabel = Subject.create("");
 
   private readonly simLanguageRef = FSComponent.createRef<HTMLDivElement>();
@@ -250,7 +257,12 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     }
     if (this.settings.tab !== "flight") this.weatherTab = this.settings.tab;
     this.weatherPreset = new WeatherPresetWatcher(this.showPresetWarning);
-    this.map = new NearbyMap(this.mapRef.instance, this.mapLegendRef.instance, this.openNearbyAirport);
+    this.map = new NearbyMap(this.mapRef.instance, this.mapLegendRef.instance, {
+      onSelect: this.openNearbyAirport,
+      loadCategory: this.loadCategory,
+      loadAirports: this.findNearby,
+      runwaysOf: this.matchingRunways,
+    });
     this.show("report");
     this.drawDiagram();
     // The tablet can be rotated or resized while this app is hidden, when it has no width. A resize event
@@ -665,40 +677,49 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.loadAirport(airport.ident);
   }
 
-  private readonly loadNearby = (): void => {
+  /** More than the list shows, because the map can also show others. */
+  private readonly findNearby = async (pos: Position): Promise<AirportFacility[]> => {
+    const airports = await this.sim.nearestAirports(pos, 200);
+    return airports.filter((airport) => this.matchingRunways(airport).length > 0);
+  };
+
+  /** The runways that match both filters. */
+  private readonly matchingRunways = ({ runways }: AirportFacility): AirportRunway[] => {
+    const { minRunwayFt, runwaySurface: surface } = this.settings;
+    return runways.filter(
+      (runway) => metersToFeet(runway.length) >= minRunwayFt && (surface === "all" || runwaySurface(runway) === surface),
+    );
+  };
+
+  private readonly loadNearby = (): void => this.searchNearby(false);
+
+  private searchNearby(keepView: boolean): void {
     this.run(t("status.searchingNearby"), async (isCurrent) => {
       const pos = this.sim.position();
       const minFt = this.settings.minRunwayFt;
-      // Search more than are shown, because the runway filter drops some.
-      const airports = (await this.sim.nearestAirports(pos, 200))
-        .filter((a) => a.runways.some((r) => metersToFeet(r.length) >= minFt))
-        .slice(0, MAX_NEARBY);
+      const found = await this.findNearby(pos);
+      const airports = found.slice(0, MAX_NEARBY);
       if (isCurrent()) {
         this.renderNearby(airports, pos);
-        if (this.map) this.map.setAirports(airports);
+        if (this.map) this.map.setAirports(found, pos, keepView);
         this.show("nearby");
-        this.loadNearbyCategories(airports, isCurrent);
       }
-      return airports.length ? "" : t("status.noNearby", { length: minFt });
+      if (airports.length) return "";
+      return this.settings.runwaySurface === "all" ? t("status.noNearby", { length: minFt }) : t("status.noMatch");
     });
-  };
-
-  /** Shows the flight category of the airports that have a METAR of their own on the map. */
-  private async loadNearbyCategories(airports: AirportFacility[], isCurrent: () => boolean): Promise<void> {
-    const categories: Record<string, Badge> = {};
-    await Promise.all(
-      airports.map(airportIdent).map(async (ident) => {
-        try {
-          const raw = await this.sim.ownMetar(ident);
-          const metar = raw ? parseMetar(raw) : null;
-          if (metar && metar.icao === ident) categories[ident] = flightCategory(metar);
-        } catch (e) {
-          console.error("METAR: flight category", e);
-        }
-      }),
-    );
-    if (isCurrent() && this.map) this.map.setCategories(categories);
   }
+
+  /** Null if the airport has no METAR of its own. */
+  private readonly loadCategory = async (ident: string): Promise<Badge | null> => {
+    try {
+      const raw = await this.sim.ownMetar(ident);
+      const metar = raw ? parseMetar(raw) : null;
+      return metar && metar.icao === ident ? flightCategory(metar) : null;
+    } catch (e) {
+      console.error("METAR: flight category", e);
+      return null;
+    }
+  };
 
   /** The map gets the space that is left below the buttons. */
   private updateMap(): void {
@@ -730,7 +751,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     list.innerHTML = "";
     for (const airport of airports) {
       const ident = airportIdent(airport);
-      const longest = airport.runways.reduce((max, r) => (r.length > max.length ? r : max));
+      const longest = this.matchingRunways(airport).reduce((max, r) => (r.length > max.length ? r : max));
       const direction = bearing(pos.lat, pos.lon, airport.lat, airport.lon);
       const distance = distanceNm(pos.lat, pos.lon, airport.lat, airport.lon);
 
@@ -912,6 +933,8 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
     this.daLabel.set(this.settings.showDensityAltitude ? t("button.densityAltitudeOn") : t("button.densityAltitudeOff"));
     const length = this.settings.minRunwayFt;
     this.runwayLabel.set(length ? t("button.minRunway", { length }) : t("button.allRunways"));
+    const [, surfaceText] = SURFACE_FILTERS.filter(([surface]) => surface === this.settings.runwaySurface)[0];
+    this.surfaceLabel.set(t(surfaceText));
     this.nearbyViewLabel.set(this.settings.nearbyMap ? t("button.showList") : t("button.showMap"));
   }
 
@@ -926,7 +949,14 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
   private readonly nextRunwayFilter = (): void => {
     const next = (RUNWAY_FILTERS_FT.indexOf(this.settings.minRunwayFt) + 1) % RUNWAY_FILTERS_FT.length;
     this.changeSettings(() => (this.settings.minRunwayFt = RUNWAY_FILTERS_FT[next]));
-    this.loadNearby();
+    this.searchNearby(true);
+  };
+
+  private readonly nextSurfaceFilter = (): void => {
+    const index = SURFACE_FILTERS.map(([surface]) => surface).indexOf(this.settings.runwaySurface);
+    const [next] = SURFACE_FILTERS[(index + 1) % SURFACE_FILTERS.length];
+    this.changeSettings(() => (this.settings.runwaySurface = next));
+    this.searchNearby(true);
   };
 
   /** Without a translation for the simulator's language there is nothing to choose. */
@@ -1091,6 +1121,7 @@ export class MetarPage extends DisplayComponent<MetarPageProps> {
 
         <div class="section" ref={this.nearbyRef}>
           <div class="settings">
+            <TTButton format={asWritten} key={this.surfaceLabel} type="secondary" callback={this.nextSurfaceFilter} />
             <TTButton format={asWritten} key={this.runwayLabel} type="secondary" callback={this.nextRunwayFilter} />
             <TTButton format={asWritten} key={this.nearbyViewLabel} type="secondary" callback={this.switchNearbyView} />
           </div>

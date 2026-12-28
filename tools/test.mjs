@@ -11,7 +11,7 @@ const { outputFiles } = await build({
   format: "esm",
   write: false,
 });
-const { cloudLine, cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, layoutMap, project, SURFACE_COLORS, parseTaf, isCurrent, isExpired, parseFlightPlan, problemOf, isOutdated, plannedRunways } = await import(
+const { cloudLine, cloudText, parseMetar, flightCategory, colourState, describeMetar, describeRemarks, windText, setLanguage, translationName, t, en, LANGUAGES, layoutRunways, layoutMap, project, unproject, fitView, panView, zoomView, SURFACE_COLORS, parseTaf, isCurrent, isExpired, parseFlightPlan, problemOf, isOutdated, plannedRunways } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`
 );
 
@@ -57,16 +57,30 @@ assert.deepEqual(surfaces.filter((s) => !SURFACE_COLORS[s.split(" = ")[1]]), [])
     lon: center.lon + ((nm / 60) * Math.sin((deg * Math.PI) / 180)) / Math.cos((center.lat * Math.PI) / 180),
   }));
   for (const [width, height] of [[448, 460], [660, 280]]) {
-    const { markers, radiusNm, scaleBar } = layoutMap(center, nearby, width, height, 16);
+    const view = fitView(center, nearby, width, height, 16);
+    const { radiusNm } = view;
+    const { markers, scaleBar } = layoutMap(view, center, nearby, width, height, 16);
+    if (width > 500) continue; // little space, so some have no label
     assert.ok(markers.every(({ x, y }) => x > 0 && y > 0 && x < width && y < height));
     assert.ok(markers.every(({ label: l }) => l.left >= 0 && l.top >= 0 && l.left + l.width <= width && l.top + l.height <= height));
     const covers = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
-    if (width < 500) assert.ok(markers.every((a, i) => markers.every((b, k) => i === k || !covers(a.label, b.label))), "labels are free");
+    assert.ok(markers.every((a, i) => markers.every((b, k) => i === k || !covers(a.label, b.label))), "labels are free");
+    assert.equal(scaleBar.width, 7 * 16, "the scale bar always has the same width");
     assert.ok(Math.abs((scaleBar.width / scaleBar.nm) * radiusNm - Math.max(width, height) / 2) < 1e-6);
   }
-  assert.ok(Math.abs(layoutMap(center, [{ ident: "EDDB", ...center }], 400, 400, 16).radiusNm - 2) < 1e-9);
+  assert.ok(Math.abs(fitView(center, [center], 400, 400, 16).radiusNm - 2) < 1e-9);
   const near = project({ lat: 60, lon: 179.9 }, { lat: 60.1, lon: -179.9 });
   assert.ok(Math.abs(near.x - 6) < 0.05 && Math.abs(near.y + 6) < 0.05, "across the 180th meridian");
+
+  // Zooming keeps the place under the mouse, dragging moves the map with it.
+  const view = { center: { lat: 47.26, lon: 11.35 }, radiusNm: 25 };
+  const pixels = (v, place) => { const { x, y } = project(v.center, place); return [x, y].map((n) => (n * 200) / v.radiusNm); };
+  const place = unproject(view.center, 10, -5);
+  const same = (a, b) => assert.ok(a.every((n, i) => Math.abs(n - b[i]) < 0.5), `${a} ${b}`);
+  same(pixels(view, place), [80, -40]);
+  same(pixels(zoomView(view, 0.5, 80, -40, 400), place), [80, -40]);
+  assert.equal(zoomView(view, 0.5, 80, -40, 400).radiusNm, 12.5);
+  same(pixels(panView(view, 30, 50, 400), place), [110, 10]);
 }
 
 // Runway map, with runways as the simulator reports them.

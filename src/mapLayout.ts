@@ -20,12 +20,18 @@ export interface Box {
 export interface MapMarker {
   x: number;
   y: number;
-  label: Box;
+  /** Null if there is no space for it. */
+  label: Box | null;
+}
+
+/** The part of the world the map shows. */
+export interface MapView {
+  center: LatLon;
+  /** Distance from the centre to the edge of a square with the longer side of the map. */
+  radiusNm: number;
 }
 
 export interface MapLayout {
-  /** Distance from the centre to the edge of a square with the longer side of the map. */
-  radiusNm: number;
   /** In the order of the airports. */
   markers: MapMarker[];
   scaleBar: { nm: number; width: number };
@@ -33,7 +39,13 @@ export interface MapLayout {
 
 /** The map is not enlarged any further, for example if the only airport is the one the aircraft stands on. */
 const MIN_RADIUS_NM = 2;
-const SCALE_BAR_NM = [1, 2, 5, 10, 20, 50, 100, 200];
+/** How far the user can zoom. The simulator only finds airports within 108 NM. */
+const ZOOM_RANGE_NM = [0.5, 100];
+/** The scale bar always has the same width, only its text changes. */
+const SCALE_BAR_EM = 7;
+
+/** The part of a label that may be covered. */
+const MAX_LABEL_OVERLAP = 0.12;
 
 const toRad = (deg: number): number => (deg * Math.PI) / 180;
 const mercator = (lat: number): number => Math.log(Math.tan(Math.PI / 4 + toRad(Math.max(-85, Math.min(85, lat))) / 2));
@@ -43,6 +55,41 @@ export function project(center: LatLon, { lat, lon }: LatLon): { x: number; y: n
   const dLon = ((((lon - center.lon + 180) % 360) + 360) % 360) - 180; // also across the 180th meridian
   const scale = 3440.065 * Math.cos(toRad(center.lat));
   return { x: toRad(dLon) * scale, y: (mercator(center.lat) - mercator(lat)) * scale };
+}
+
+/** The place at a distance from the centre in nautical miles to the right and down, the reverse of project(). */
+export function unproject(center: LatLon, x: number, y: number): LatLon {
+  const scale = 3440.065 * Math.cos(toRad(center.lat));
+  const lat = ((2 * Math.atan(Math.exp(mercator(center.lat) - y / scale)) - Math.PI / 2) * 180) / Math.PI;
+  const lon = center.lon + ((x / scale) * 180) / Math.PI;
+  return { lat: Math.max(-85, Math.min(85, lat)), lon: ((((lon + 180) % 360) + 360) % 360) - 180 };
+}
+
+/** Moves what the map shows by pixels, like dragging it. */
+export function panView({ center, radiusNm }: MapView, dx: number, dy: number, side: number): MapView {
+  const nmPerPixel = radiusNm / (side / 2);
+  return { center: unproject(center, -dx * nmPerPixel, -dy * nmPerPixel), radiusNm };
+}
+
+/** Enlarges the visible part by a factor. The place at x, y, in pixels from the middle of the map, stays where it is. */
+export function zoomView(view: MapView, factor: number, x: number, y: number, side: number): MapView {
+  const max = Math.max(ZOOM_RANGE_NM[1], view.radiusNm); // airports can be further away, for example at sea
+  const radiusNm = Math.max(ZOOM_RANGE_NM[0], Math.min(max, view.radiusNm * factor));
+  const shift = (view.radiusNm - radiusNm) / (side / 2);
+  return { center: unproject(view.center, x * shift, y * shift), radiusNm };
+}
+
+/** Shows all airports, with the given place in the middle. */
+export function fitView(center: LatLon, airports: LatLon[], width: number, height: number, fontSize: number): MapView {
+  const side = Math.max(width, height);
+  const margin = 1.3 * fontSize;
+  const pixelsPerNm = airports
+    .map((airport) => project(center, airport))
+    .reduce(
+      (scale, { x, y }) => Math.min(scale, (width / 2 - margin) / Math.abs(x || 1e-9), (height / 2 - margin) / Math.abs(y || 1e-9)),
+      side / 2 / MIN_RADIUS_NM,
+    );
+  return { center, radiusNm: side / 2 / pixelsPerNm };
 }
 
 /** Width of a text in capital letters and digits. */
@@ -59,24 +106,28 @@ function overlap(a: Box, b: Box): number {
 
 const square = (x: number, y: number, size: number): Box => ({ left: x - size / 2, top: y - size / 2, width: size, height: size });
 
-/** The scale is chosen so that all airports are visible. */
-export function layoutMap(center: LatLon, airports: MapAirport[], width: number, height: number, fontSize: number): MapLayout {
-  const side = Math.max(width, height);
-  const margin = 1.3 * fontSize;
-  const offsets = airports.map((airport) => project(center, airport));
-  const pixelsPerNm = offsets.reduce(
-    (scale, { x, y }) => Math.min(scale, (width / 2 - margin) / Math.abs(x || 1e-9), (height / 2 - margin) / Math.abs(y || 1e-9)),
-    side / 2 / MIN_RADIUS_NM,
-  );
-  const points = offsets.map(({ x, y }) => ({ x: width / 2 + x * pixelsPerNm, y: height / 2 + y * pixelsPerNm }));
+/** `aircraft` is the position the labels keep clear of. */
+export function layoutMap(
+  view: MapView,
+  aircraft: LatLon,
+  airports: MapAirport[],
+  width: number,
+  height: number,
+  fontSize: number,
+): MapLayout {
+  const pixelsPerNm = Math.max(width, height) / 2 / view.radiusNm;
+  const toPixels = (place: LatLon): { x: number; y: number } => {
+    const { x, y } = project(view.center, place);
+    return { x: width / 2 + x * pixelsPerNm, y: height / 2 + y * pixelsPerNm };
+  };
+  const points = airports.map(toPixels);
+  const plane = toPixels(aircraft);
 
-  const fitting = SCALE_BAR_NM.filter((nm) => nm * pixelsPerNm <= width / 3);
-  const nm = fitting.length ? fitting[fitting.length - 1] : SCALE_BAR_NM[0];
-  const scaleBar = { nm, width: nm * pixelsPerNm };
+  const scaleBar = { nm: (SCALE_BAR_EM * fontSize) / pixelsPerNm, width: SCALE_BAR_EM * fontSize };
 
   // Labels keep clear of the aircraft, the scale bar, the airports and each other as far as possible
   const occupied: Box[] = [
-    square(width / 2, height / 2, 1.8 * fontSize),
+    square(plane.x, plane.y, 1.8 * fontSize),
     { left: 0, top: height - 2.4 * fontSize, width: scaleBar.width + fontSize, height: 2.4 * fontSize },
   ].concat(points.map(({ x, y }) => square(x, y, markerSize(fontSize))));
 
@@ -110,9 +161,10 @@ export function layoutMap(center: LatLon, airports: MapAirport[], width: number,
         bestCost = cost;
       }
     }
-    const label = best as unknown as Box;
-    occupied.push(label);
+    // Rather no label than one that cannot be read. Zooming in makes space for it.
+    const label = bestCost < MAX_LABEL_OVERLAP * w * h ? best : null;
+    if (label) occupied.push(label);
     return { x, y, label };
   });
-  return { radiusNm: side / 2 / pixelsPerNm, markers, scaleBar };
+  return { markers, scaleBar };
 }

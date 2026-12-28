@@ -9,6 +9,8 @@ export interface Settings {
   showDensityAltitude: boolean;
   /** Runway filter of the nearby list, in feet. */
   minRunwayFt: number;
+  /** Surface filter of the nearby airports. */
+  runwaySurface: "all" | "hard" | "soft";
   /** Whether nearby airports are shown on a map instead of in a list. */
   nearbyMap: boolean;
   /** Whether the explanation of the METAR is unfolded. */
@@ -27,6 +29,7 @@ const DEFAULTS: Settings = {
   hpa: true,
   showDensityAltitude: true,
   minRunwayFt: 0,
+  runwaySurface: "all",
   nearbyMap: false,
   showDetails: false,
   showFrequencies: false,
